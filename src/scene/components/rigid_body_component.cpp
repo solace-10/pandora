@@ -273,6 +273,11 @@ EntitySharedPtr RigidBodyComponent::GetEntityFromRigidBody(const btRigidBody* pR
     return pUserData->entity.lock();
 }
 
+const glm::mat3x3& RigidBodyComponent::GetInvInertiaTensorWorld() const
+{
+    return m_InvInertiaTensorWorld;
+}
+
 void RigidBodyComponent::CalculateInvInertiaTensorWorld()
 {
     // We need to transpose Bullet's matrix as bullet uses row major matrices while OpenGL uses
