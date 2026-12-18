@@ -44,6 +44,16 @@ void RigidBodyComponent::CreateStatic(CollisionShapeSharedPtr pShape, const glm:
     BuildRigidBody();
 }
 
+void RigidBodyComponent::CreateDynamic(CollisionShapeSharedPtr pShape, const glm::mat4x4& worldTransform, int32_t mass)
+{
+    assert(mass > 0);
+    m_pShape = pShape;
+    m_MotionType = MotionType::Dynamic;
+    m_Mass = mass;
+    m_WorldTransform = worldTransform;
+    BuildRigidBody();
+}
+
 void RigidBodyComponent::BuildRigidBody()
 {
     if (!m_pShape)
@@ -221,11 +231,13 @@ void RigidBodyComponent::ApplyLinearForce(const glm::vec3& force)
 
 void RigidBodyComponent::SetLinearFactor(const glm::vec3& linearFactor)
 {
+    m_LinearFactor = linearFactor;
     m_pRigidBody->setLinearFactor(btVector3(linearFactor.x, linearFactor.y, linearFactor.z));
 }
 
 void RigidBodyComponent::SetAngularFactor(const glm::vec3& angularFactor)
 {
+    m_AngularFactor = angularFactor;
     m_pRigidBody->setAngularFactor(btVector3(angularFactor.x, angularFactor.y, angularFactor.z));
 }
 

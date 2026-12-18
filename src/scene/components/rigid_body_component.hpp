@@ -81,6 +81,11 @@ public:
     // for content that isn't loaded from a prefab (e.g. the procedurally generated landscape).
     void CreateStatic(CollisionShapeSharedPtr pShape, const glm::mat4x4& worldTransform);
 
+    // Builds a dynamic rigid body from a programmatically created collision shape (e.g. a ship assembled
+    // from parts at runtime). The shape's origin is the body's centre of mass, so offset its children
+    // accordingly. Damping and linear / angular factors can be set afterwards.
+    void CreateDynamic(CollisionShapeSharedPtr pShape, const glm::mat4x4& worldTransform, int32_t mass);
+
     void SetOwner(EntitySharedPtr pOwner);
     EntityWeakPtr GetOwner() { return m_pOwner; }
     
