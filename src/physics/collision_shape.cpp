@@ -110,6 +110,20 @@ glm::mat4x4 CollisionShapeCompound::GetChildTransform(uint32_t index) const
     }
 }
 
+void CollisionShapeCompound::SetChildTransform(uint32_t index, const glm::mat4x4& localTransform)
+{
+    if (index >= m_ChildShapes.size())
+    {
+        Log::Error() << "Invalid access in CollisionShapeCompound::SetChildTransform, accessing index " << index << " out of " << m_ChildShapes.size();
+        return;
+    }
+
+    btTransform tr;
+    tr.setFromOpenGLMatrix(glm::value_ptr(localTransform));
+    static_cast<btCompoundShape*>(m_pShape.get())->updateChildTransform(static_cast<int>(index), tr);
+    m_ChildShapes[index].second = localTransform;
+}
+
 /////////////////////////////////////////////////////////////////////
 // SphereShape
 /////////////////////////////////////////////////////////////////////

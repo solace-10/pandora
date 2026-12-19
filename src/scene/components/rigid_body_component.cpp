@@ -54,6 +54,37 @@ void RigidBodyComponent::CreateDynamic(CollisionShapeSharedPtr pShape, const glm
     BuildRigidBody();
 }
 
+void RigidBodyComponent::UpdateMass(int32_t mass, const glm::vec3& centreOfMassShift)
+{
+    assert(mass > 0 && m_MotionType == MotionType::Dynamic);
+    assert(m_pRigidBody != nullptr);
+    m_Mass = mass;
+
+    const btVector3 localShift(centreOfMassShift.x, centreOfMassShift.y, centreOfMassShift.z);
+    const auto shiftOrigin = [&localShift](btTransform transform) {
+        transform.setOrigin(transform * localShift);
+        return transform;
+    };
+
+    // The new centre of mass was already moving around the old one if the body was turning.
+    const btVector3 worldShift = m_pRigidBody->getWorldTransform().getBasis() * localShift;
+    m_pRigidBody->setLinearVelocity(m_pRigidBody->getLinearVelocity() + m_pRigidBody->getAngularVelocity().cross(worldShift));
+    m_pRigidBody->setInterpolationLinearVelocity(m_pRigidBody->getLinearVelocity());
+
+    // The motion state and the interpolation transform can be a fraction of a step apart from the body.
+    m_pRigidBody->setWorldTransform(shiftOrigin(m_pRigidBody->getWorldTransform()));
+    m_pRigidBody->setInterpolationWorldTransform(shiftOrigin(m_pRigidBody->getInterpolationWorldTransform()));
+    btTransform motionStateTransform;
+    m_pMotionState->getWorldTransform(motionStateTransform);
+    m_pMotionState->setWorldTransform(shiftOrigin(motionStateTransform));
+
+    btVector3 localInertia(0.0f, 0.0f, 0.0f);
+    m_pShape->GetBulletShape()->calculateLocalInertia(static_cast<btScalar>(m_Mass), localInertia);
+    m_pRigidBody->setMassProps(static_cast<btScalar>(m_Mass), localInertia);
+    m_pRigidBody->updateInertiaTensor();
+    CalculateInvInertiaTensorWorld();
+}
+
 void RigidBodyComponent::BuildRigidBody()
 {
     if (!m_pShape)

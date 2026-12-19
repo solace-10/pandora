@@ -86,6 +86,11 @@ public:
     // accordingly. Damping and linear / angular factors can be set afterwards.
     void CreateDynamic(CollisionShapeSharedPtr pShape, const glm::mat4x4& worldTransform, int32_t mass);
 
+    // Updates a dynamic body after its shape's children have changed (e.g. a ship which lost a part).
+    // centreOfMassShift is how far the centre of mass moved, in the body's local space: the body's origin
+    // moves there, so the caller must move the shape's children by the opposite amount first.
+    void UpdateMass(int32_t mass, const glm::vec3& centreOfMassShift);
+
     void SetOwner(EntitySharedPtr pOwner);
     EntityWeakPtr GetOwner() { return m_pOwner; }
     
