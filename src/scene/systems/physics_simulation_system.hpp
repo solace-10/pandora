@@ -21,6 +21,7 @@ namespace WingsOfSteel
 {
 
 DECLARE_SMART_PTR(Entity);
+class RigidBodyComponent;
 
 DECLARE_SMART_PTR(PhysicsSimulationSystem);
 class PhysicsSimulationSystem : public System
@@ -50,15 +51,25 @@ public:
         float fraction{0.0f}; // Fraction along the raycast's path at which the raycast collided. 
     };
 
-    std::optional<RaycastResult> Raycast(const glm::vec3& from, const glm::vec3& to);
-    std::vector<RaycastResult> RaycastAll(const glm::vec3& from, const glm::vec3& to);
+    // Collision groups and masks combine the bits in btBroadphaseProxy::CollisionFilterGroups.
+    static constexpr int kAllCollisionGroups = -1;
+
+    // Raycasts only hit bodies whose group is in the mask.
+    std::optional<RaycastResult> Raycast(const glm::vec3& from, const glm::vec3& to, int collisionMask = kAllCollisionGroups);
+    std::vector<RaycastResult> RaycastAll(const glm::vec3& from, const glm::vec3& to, int collisionMask = kAllCollisionGroups);
+
+    // Two bodies collide if each one's group is in the other's mask, so a mask of 0 collides with nothing,
+    // raycasts included. By default, dynamic bodies are in DefaultFilter and collide with everything. Can
+    // be called at any time, and again to change it.
+    void SetCollisionFilter(EntitySharedPtr pEntity, int group, int mask);
     
     // Enable or disable collision between two specific entities
     void SetCollisionBetween(EntitySharedPtr pEntity1, EntitySharedPtr pEntity2, bool enable);
 
 private:
     EntitySharedPtr CollisionObjectToEntity(const btCollisionObject* pCollisionObject);
-    
+    void AddToWorld(RigidBodyComponent& rigidBodyComponent);
+
     Scene* m_pScene{ nullptr };
     std::unique_ptr<btDefaultCollisionConfiguration> m_pCollisionConfiguration;
     std::unique_ptr<btCollisionDispatcher> m_pDispatcher;

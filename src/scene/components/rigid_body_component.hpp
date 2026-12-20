@@ -40,6 +40,8 @@ REGISTER_COMPONENT(RigidBodyComponent, "rigid_body")
 class RigidBodyComponent : public CollisionComponent
 {
 public:
+    friend class PhysicsSimulationSystem; // For the collision filter, which belongs to the body's place in its world.
+
     RigidBodyComponent() = default;
     ~RigidBodyComponent();
 
@@ -112,6 +114,13 @@ private:
     glm::vec3 m_AngularFactor{ 1.0f, 1.0f, 1.0f };
     glm::mat3x3 m_InvInertiaTensorWorld{ 1.0f };
     std::unique_ptr<EntityUserData> m_pUserData;
+
+    struct CollisionFilter
+    {
+        int group;
+        int mask;
+    };
+    std::optional<CollisionFilter> m_CollisionFilter; // Without one, Bullet picks a group from the motion type.
 };
 
 } // namespace WingsOfSteel

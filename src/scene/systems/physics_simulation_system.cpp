@@ -55,7 +55,7 @@ void PhysicsSimulationSystem::Update(float delta)
             RigidBodyComponent& rigidBodyComponent = m_pScene->GetRegistry().get<RigidBodyComponent>(entityToAdd.entity);
             if (rigidBodyComponent.GetBulletRigidBody())
             {
-                m_pWorld->addRigidBody(rigidBodyComponent.GetBulletRigidBody());
+                AddToWorld(rigidBodyComponent);
                 entityToAdd.added = true;
             }
         }
@@ -85,7 +85,7 @@ void PhysicsSimulationSystem::Update(float delta)
     m_pWorld->stepSimulation(delta, 5, kFixedTimeStep);
     m_pPhysicsVisualization->Update();
 
-    entt::registry& registry = GetActiveScene()->GetRegistry();
+    entt::registry& registry = m_pScene->GetRegistry();
 
     auto rigidBodiesView = registry.view<const RigidBodyComponent, TransformComponent>();
     rigidBodiesView.each([](const auto entity, const RigidBodyComponent& rigidBodyComponent, TransformComponent& transformComponent) {
@@ -103,7 +103,7 @@ void PhysicsSimulationSystem::OnRigidBodyCreated(entt::registry& registry, entt:
     RigidBodyComponent& rigidBodyComponent = m_pScene->GetRegistry().get<RigidBodyComponent>(entity);
     if (rigidBodyComponent.GetBulletRigidBody())
     {
-        m_pWorld->addRigidBody(rigidBodyComponent.GetBulletRigidBody());
+        AddToWorld(rigidBodyComponent);
     }
     else
     {
@@ -142,12 +142,13 @@ void PhysicsSimulationSystem::OnGhostComponentDestroyed(entt::registry& registry
     }
 }
 
-std::optional<PhysicsSimulationSystem::RaycastResult> PhysicsSimulationSystem::Raycast(const glm::vec3& from, const glm::vec3& to)
+std::optional<PhysicsSimulationSystem::RaycastResult> PhysicsSimulationSystem::Raycast(const glm::vec3& from, const glm::vec3& to, int collisionMask)
 {
     const btVector3 btFrom(from.x, from.y, from.z);
     const btVector3 btTo(to.x, to.y, to.z);
 
     btCollisionWorld::ClosestRayResultCallback rayCallback(btFrom, btTo);
+    rayCallback.m_collisionFilterMask = collisionMask;
     m_pWorld->rayTest(btFrom, btTo, rayCallback);
 
     if (rayCallback.hasHit())
@@ -162,7 +163,7 @@ std::optional<PhysicsSimulationSystem::RaycastResult> PhysicsSimulationSystem::R
     return std::nullopt;
 }
 
-std::vector<PhysicsSimulationSystem::RaycastResult> PhysicsSimulationSystem::RaycastAll(const glm::vec3& from, const glm::vec3& to)
+std::vector<PhysicsSimulationSystem::RaycastResult> PhysicsSimulationSystem::RaycastAll(const glm::vec3& from, const glm::vec3& to, int collisionMask)
 {
     std::vector<PhysicsSimulationSystem::RaycastResult> results;
 
@@ -170,6 +171,7 @@ std::vector<PhysicsSimulationSystem::RaycastResult> PhysicsSimulationSystem::Ray
     const btVector3 btTo(to.x, to.y, to.z);
 
     btCollisionWorld::AllHitsRayResultCallback rayCallback(btFrom, btTo);
+    rayCallback.m_collisionFilterMask = collisionMask;
     m_pWorld->rayTest(btFrom, btTo, rayCallback);
     
     if (rayCallback.hasHit())
@@ -189,6 +191,33 @@ std::vector<PhysicsSimulationSystem::RaycastResult> PhysicsSimulationSystem::Ray
     }
 
     return results;
+}
+
+void PhysicsSimulationSystem::SetCollisionFilter(EntitySharedPtr pEntity, int group, int mask)
+{
+    RigidBodyComponent& rigidBodyComponent = pEntity->GetComponent<RigidBodyComponent>();
+    rigidBodyComponent.m_CollisionFilter = { group, mask };
+
+    // Bullet only reads the filter when a body is added. One that isn't in the world yet will get it then.
+    btRigidBody* pRigidBody = rigidBodyComponent.GetBulletRigidBody();
+    if (pRigidBody && pRigidBody->getBroadphaseHandle())
+    {
+        m_pWorld->removeRigidBody(pRigidBody);
+        AddToWorld(rigidBodyComponent);
+    }
+}
+
+void PhysicsSimulationSystem::AddToWorld(RigidBodyComponent& rigidBodyComponent)
+{
+    btRigidBody* pRigidBody = rigidBodyComponent.GetBulletRigidBody();
+    if (rigidBodyComponent.m_CollisionFilter.has_value())
+    {
+        m_pWorld->addRigidBody(pRigidBody, rigidBodyComponent.m_CollisionFilter->group, rigidBodyComponent.m_CollisionFilter->mask);
+    }
+    else
+    {
+        m_pWorld->addRigidBody(pRigidBody);
+    }
 }
 
 void PhysicsSimulationSystem::SetCollisionBetween(EntitySharedPtr pEntity1, EntitySharedPtr pEntity2, bool enable)
