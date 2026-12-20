@@ -57,6 +57,9 @@ public:
     std::optional<AttachmentPoint> GetAttachmentPoint(const std::string& name) const;
     CollisionShapeSharedPtr GetCollisionShape() const { return m_pCollisionShape; }
 
+    // True if any of the model's materials blend with what is behind them.
+    bool IsTranslucent() const;
+
     Id GetId() const { return m_Id; }
 
 private:
