@@ -1,0 +1,4 @@
+{
+    "source": "shaders/particles.wgsl",
+    "destination": "shaders/pandora/particles.wgsl"
+}

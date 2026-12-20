@@ -5,6 +5,7 @@
 #include "scene/scene.hpp"
 #include "scene/systems/landscape_render_system.hpp"
 #include "scene/systems/model_render_system.hpp"
+#include "scene/systems/particle_system.hpp"
 #include "scene/systems/sea_render_system.hpp"
 #include "pandora.hpp"
 
@@ -67,6 +68,12 @@ void BaseRenderPass::Execute(wgpu::CommandEncoder& encoder)
         if (pSeaRenderSystem)
         {
             pSeaRenderSystem->Render(renderPass);
+        }
+
+        ParticleSystem* pParticleSystem = pScene->GetSystem<ParticleSystem>();
+        if (pParticleSystem)
+        {
+            pParticleSystem->Render(renderPass);
         }
     }
 
