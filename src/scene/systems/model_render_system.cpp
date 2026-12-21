@@ -28,12 +28,17 @@ void ModelRenderSystem::Render(wgpu::RenderPassEncoder& renderPass)
     }
 
     GatherInstances();
-    for (auto& instanceData : m_InstanceData)
+
+    // Translucent models don't write depth, so they go last, or opaque ones behind them would draw over them.
+    for (const bool translucent : { false, true })
     {
-        ResourceModelSharedPtr pModel = instanceData.pModel.lock();
-        if (pModel && !instanceData.transforms.empty())
+        for (auto& instanceData : m_InstanceData)
         {
-            pModel->Render(renderPass, instanceData.transforms, instanceData.shaderParameters);
+            ResourceModelSharedPtr pModel = instanceData.pModel.lock();
+            if (pModel && !instanceData.transforms.empty() && pModel->IsTranslucent() == translucent)
+            {
+                pModel->Render(renderPass, instanceData.transforms, instanceData.shaderParameters);
+            }
         }
     }
 }

@@ -432,6 +432,11 @@ void ResourceModel::OnDependentResourcesLoaded()
     HandleShaderInjection();
 }
 
+bool ResourceModel::IsTranslucent() const
+{
+    return std::any_of(m_Materials.begin(), m_Materials.end(), [](const Material& material) { return material.GetBlendMode() != BlendMode::None; });
+}
+
 void ResourceModel::SetupMaterials()
 {
     auto GetTexture = [this](int index) -> ResourceTexture2D* {
