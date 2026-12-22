@@ -10,6 +10,15 @@ include("cmake/shared/FetchExternalDependencies.cmake")
 pandora_enable_project_diagnostics()
 
 file(GLOB_RECURSE SOURCE_FILES CONFIGURE_DEPENDS src/*.cpp src/*.hpp)
+
+# The native web UI: CEF rendering the game's web UI off-screen (src/ui/cef/, cmake/shared/WebUI.cmake).
+# Off by default, as CEF is large; web builds have a browser already.
+option(PANDORA_WEB_UI "Render the game's web UI in native builds, with CEF." OFF)
+file(GLOB_RECURSE PANDORA_CEF_HELPER_SOURCES CONFIGURE_DEPENDS src/ui/cef/helper/*.cpp src/ui/cef/shared/*.hpp)
+list(FILTER SOURCE_FILES EXCLUDE REGEX "/src/ui/cef/helper/")
+if(NOT (PANDORA_WEB_UI AND TARGET_PLATFORM_NATIVE))
+    list(FILTER SOURCE_FILES EXCLUDE REGEX "/src/ui/cef/")
+endif()
 source_group(TREE ${CMAKE_CURRENT_LIST_DIR}/src FILES ${SOURCE_FILES})
 
 set(IMGUI_SOURCE_DIR ext/imgui)
@@ -30,6 +39,9 @@ set(SOURCE_FILES_IMGUI
 
 add_library(pandora STATIC ${SOURCE_FILES} ${SOURCE_FILES_IMGUI})
 include("cmake/shared/TargetPlatforms.cmake")
+if(PANDORA_WEB_UI AND TARGET_PLATFORM_NATIVE)
+    include("cmake/shared/WebUI.cmake")
+endif()
 
 target_include_directories(pandora PUBLIC
     src/
