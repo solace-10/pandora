@@ -82,7 +82,7 @@ void PhysicsSimulationSystem::Update(float delta)
             m_GhostEntitiesToAdd.end());
     }
 
-    m_pWorld->stepSimulation(delta, 5);
+    m_pWorld->stepSimulation(delta, 5, kFixedTimeStep);
     m_pPhysicsVisualization->Update();
 
     entt::registry& registry = GetActiveScene()->GetRegistry();

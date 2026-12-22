@@ -29,6 +29,9 @@ public:
     PhysicsSimulationSystem();
     ~PhysicsSimulationSystem();
 
+    // Bullet steps the world in substeps of this length; forces applied in a frame are held for all of them.
+    static constexpr float kFixedTimeStep = 1.0f / 60.0f;
+
     void Initialize(Scene* pScene) override;
     void Update(float delta) override;
 

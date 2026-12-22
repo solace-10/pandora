@@ -15,6 +15,9 @@ message(STATUS "Pandora: fetching external dependencies...")
 set(FETCHCONTENT_QUIET OFF)
 set(FETCHCONTENT_UPDATES_DISCONNECTED ON)
 
+include("${CMAKE_CURRENT_LIST_DIR}/DependencyCache.cmake")
+pandora_restore_cached_dependencies()
+
 if(TARGET_PLATFORM_NATIVE)
     # By default Dawn uses Chromium's build system and dependency management.
     # Setting DAWN_FETCH_DEPENDENCIES clones the dependencies repositories.
@@ -263,3 +266,5 @@ FetchContent_Declare(
     EXCLUDE_FROM_ALL
 )
 FetchContent_MakeAvailable(tinygltf)
+
+pandora_save_cached_dependencies()

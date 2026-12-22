@@ -4,6 +4,7 @@
 #include <cstdint>
 #include <optional>
 
+#include <glm/mat4x4.hpp>
 #include <glm/vec3.hpp>
 
 #include "imgui/idebugui.hpp"
@@ -54,12 +55,12 @@ public:
     const AmbientLight& GetAmbientLight() const;
     const DirectionalLight& GetDirectionalLight() const;
 
-    // Replaces the ambient colour with light that varies with direction, such as a sky's. The
+    // Replaces the ambient color with light that varies with direction, such as a sky's. The
     // ambient intensity still scales it.
     void SetAmbientSH(const AmbientSH& ambientSH);
     void ClearAmbientSH();
 
-    // What shaders receive: the SH set above, or the ambient colour as a constant if there is none.
+    // What shaders receive: the SH set above, or the ambient color as a constant if there is none.
     AmbientSH GetAmbientSH() const;
 
     // In stops: the scene is scaled by 2^exposure before it is tonemapped.
@@ -70,8 +71,18 @@ public:
 
     Tonemapper GetTonemapper() const;
 
+    // World to the directional light's shadow map clip space.
+    const glm::mat4& GetShadowViewProjection() const;
+
+    // How far, in world units, shadow lookups are pushed off the surface along its normal.
+    float GetShadowNormalOffset() const;
+
+    // The radius of the sphere around the camera's target that the shadow map covers.
+    float GetShadowRadius() const;
+
 private:
     void DrawDebugGizmo();
+    void UpdateShadowViewProjection();
 
     AmbientLight m_AmbientLight;
     EntityWeakPtr m_pAmbientLightEntity;
@@ -83,6 +94,12 @@ private:
     float m_Exposure{ 1.0f };
     float m_BloomStrength{ 0.2f };
     Tonemapper m_Tonemapper{ Tonemapper::ACES };
+
+    // The shadow map covers a sphere of this radius around the camera's target.
+    float m_ShadowRadius{ 80.0f };
+    float m_ShadowNormalOffsetTexels{ 1.5f };
+    bool m_ShowShadowMap{ false };
+    glm::mat4 m_ShadowViewProjection{ 1.0f };
 };
 
 } // namespace WingsOfSteel

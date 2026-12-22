@@ -79,6 +79,7 @@ public:
     void RemoveChildShape(uint32_t index);
     CollisionShapeSharedPtr GetChildShape(uint32_t index) const;
     glm::mat4x4 GetChildTransform(uint32_t index) const;
+    void SetChildTransform(uint32_t index, const glm::mat4x4& localTransform);
     uint32_t GetChildrenCount() const;
 
     virtual Type GetType() const override { return Type::Compound; }

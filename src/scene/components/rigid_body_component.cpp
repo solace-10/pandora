@@ -44,6 +44,47 @@ void RigidBodyComponent::CreateStatic(CollisionShapeSharedPtr pShape, const glm:
     BuildRigidBody();
 }
 
+void RigidBodyComponent::CreateDynamic(CollisionShapeSharedPtr pShape, const glm::mat4x4& worldTransform, int32_t mass)
+{
+    assert(mass > 0);
+    m_pShape = pShape;
+    m_MotionType = MotionType::Dynamic;
+    m_Mass = mass;
+    m_WorldTransform = worldTransform;
+    BuildRigidBody();
+}
+
+void RigidBodyComponent::UpdateMass(int32_t mass, const glm::vec3& centreOfMassShift)
+{
+    assert(mass > 0 && m_MotionType == MotionType::Dynamic);
+    assert(m_pRigidBody != nullptr);
+    m_Mass = mass;
+
+    const btVector3 localShift(centreOfMassShift.x, centreOfMassShift.y, centreOfMassShift.z);
+    const auto shiftOrigin = [&localShift](btTransform transform) {
+        transform.setOrigin(transform * localShift);
+        return transform;
+    };
+
+    // The new centre of mass was already moving around the old one if the body was turning.
+    const btVector3 worldShift = m_pRigidBody->getWorldTransform().getBasis() * localShift;
+    m_pRigidBody->setLinearVelocity(m_pRigidBody->getLinearVelocity() + m_pRigidBody->getAngularVelocity().cross(worldShift));
+    m_pRigidBody->setInterpolationLinearVelocity(m_pRigidBody->getLinearVelocity());
+
+    // The motion state and the interpolation transform can be a fraction of a step apart from the body.
+    m_pRigidBody->setWorldTransform(shiftOrigin(m_pRigidBody->getWorldTransform()));
+    m_pRigidBody->setInterpolationWorldTransform(shiftOrigin(m_pRigidBody->getInterpolationWorldTransform()));
+    btTransform motionStateTransform;
+    m_pMotionState->getWorldTransform(motionStateTransform);
+    m_pMotionState->setWorldTransform(shiftOrigin(motionStateTransform));
+
+    btVector3 localInertia(0.0f, 0.0f, 0.0f);
+    m_pShape->GetBulletShape()->calculateLocalInertia(static_cast<btScalar>(m_Mass), localInertia);
+    m_pRigidBody->setMassProps(static_cast<btScalar>(m_Mass), localInertia);
+    m_pRigidBody->updateInertiaTensor();
+    CalculateInvInertiaTensorWorld();
+}
+
 void RigidBodyComponent::BuildRigidBody()
 {
     if (!m_pShape)
@@ -221,11 +262,13 @@ void RigidBodyComponent::ApplyLinearForce(const glm::vec3& force)
 
 void RigidBodyComponent::SetLinearFactor(const glm::vec3& linearFactor)
 {
+    m_LinearFactor = linearFactor;
     m_pRigidBody->setLinearFactor(btVector3(linearFactor.x, linearFactor.y, linearFactor.z));
 }
 
 void RigidBodyComponent::SetAngularFactor(const glm::vec3& angularFactor)
 {
+    m_AngularFactor = angularFactor;
     m_pRigidBody->setAngularFactor(btVector3(angularFactor.x, angularFactor.y, angularFactor.z));
 }
 
@@ -271,6 +314,11 @@ EntitySharedPtr RigidBodyComponent::GetEntityFromRigidBody(const btRigidBody* pR
     }
 
     return pUserData->entity.lock();
+}
+
+const glm::mat3x3& RigidBodyComponent::GetInvInertiaTensorWorld() const
+{
+    return m_InvInertiaTensorWorld;
 }
 
 void RigidBodyComponent::CalculateInvInertiaTensorWorld()

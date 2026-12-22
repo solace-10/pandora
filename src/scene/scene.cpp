@@ -31,6 +31,9 @@ void Scene::Update(float delta)
         pSystem->Update(delta);
     }
 
+    // Entities created during this update must be in the scene by now, or one which was also removed
+    // during it would be missed, and stay alive for another update.
+    ProcessEntitiesToAdd();
     ProcessEntitiesToRemove();
 }
 
