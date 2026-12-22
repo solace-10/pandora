@@ -163,6 +163,7 @@ elseif(TARGET_PLATFORM_WEB)
     )
     target_link_options(pandora PUBLIC
         "-sDEFAULT_TO_CXX"
+        "-lembind" # UIBridge's Module.pandoraInvoke.
         "-sENVIRONMENT=web" # Removes Node.js support
         "--use-port=bullet"
         "--use-port=contrib.glfw3"
