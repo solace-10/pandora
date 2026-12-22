@@ -24,7 +24,7 @@
 #include "vfs/file.hpp"
 #include "vfs/vfs.hpp"
 
-#if defined(PANDORA_WEB_UI)
+#if defined(TARGET_PLATFORM_NATIVE)
 #include "ui/cef/web_ui.hpp"
 #endif
 
@@ -39,7 +39,7 @@ std::unique_ptr<ResourceSystem> g_pResourceSystem;
 std::shared_ptr<Scene> g_pActiveScene;
 std::unique_ptr<VFS> g_pVFS;
 std::unique_ptr<Window> g_pWindow;
-#if defined(PANDORA_WEB_UI)
+#if defined(TARGET_PLATFORM_NATIVE)
 std::unique_ptr<WebUI> g_pWebUI;
 #endif
 
@@ -73,7 +73,7 @@ void Initialize(const WindowSettings& windowSettings, GameInitializeCallback gam
             g_pInputSystem->Initialize();
             g_pImGuiSystem = std::make_unique<ImGuiSystem>();
             g_pDebugRender = std::make_unique<DebugRender>();
-#if defined(PANDORA_WEB_UI)
+#if defined(TARGET_PLATFORM_NATIVE)
             // Before the game, so that its first UIBridge::Emit() calls are kept for the page.
             g_pWebUI = std::make_unique<WebUI>();
 #endif
@@ -103,7 +103,7 @@ void Update()
 
     GetImGuiSystem()->OnFrameStart();
 
-#if defined(PANDORA_WEB_UI)
+#if defined(TARGET_PLATFORM_NATIVE)
     g_pWebUI->Update();
 #endif
     GetVFS()->Update();
@@ -127,7 +127,7 @@ void Shutdown()
 {
     g_GameShutdownCallback();
 
-#if defined(PANDORA_WEB_UI)
+#if defined(TARGET_PLATFORM_NATIVE)
     g_pWebUI.reset();
 #endif
 
@@ -190,7 +190,7 @@ Window* GetWindow()
     return g_pWindow.get();
 }
 
-#if defined(PANDORA_WEB_UI)
+#if defined(TARGET_PLATFORM_NATIVE)
 WebUI* GetWebUI()
 {
     return g_pWebUI.get();

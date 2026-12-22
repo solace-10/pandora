@@ -13,7 +13,7 @@
 #include "pandora.hpp"
 #include "render/window.hpp"
 
-#if defined(PANDORA_WEB_UI)
+#if defined(TARGET_PLATFORM_NATIVE)
 #include "ui/cef/web_ui.hpp"
 #endif
 
@@ -82,7 +82,7 @@ void InputSystem::HandleMouseWheelEvent(double xOffset, double yOffset)
     }
 #endif
 
-#if defined(PANDORA_WEB_UI)
+#if defined(TARGET_PLATFORM_NATIVE)
     if (GetWebUI() && GetWebUI()->HandleMouseWheel(xOffset, yOffset))
     {
         return;
@@ -106,7 +106,7 @@ void InputSystem::HandleKeyboardEvent(int key, int scancode, int action, int mod
     }
 #endif
 
-#if defined(PANDORA_WEB_UI)
+#if defined(TARGET_PLATFORM_NATIVE)
     if (GetWebUI() && GetWebUI()->HandleKey(key, scancode, action, mods))
     {
         return;
@@ -135,7 +135,7 @@ void InputSystem::HandleMouseButtonEvent(int button, int action, int mods)
     }
 #endif
 
-#if defined(PANDORA_WEB_UI)
+#if defined(TARGET_PLATFORM_NATIVE)
     if (GetWebUI() && GetWebUI()->HandleMouseButton(button, action, mods))
     {
         return;
@@ -159,7 +159,7 @@ void InputSystem::HandleMouseButtonEvent(int button, int action, int mods)
 // The mouse delta will be (0,0) if the mouse has just returned to the window.
 void InputSystem::HandleMousePositionEvent(const glm::vec2& position)
 {
-#if defined(PANDORA_WEB_UI)
+#if defined(TARGET_PLATFORM_NATIVE)
     // Over the web UI, the game doesn't see the cursor move, as on web, where the page gets it instead.
     if (GetWebUI() && GetWebUI()->HandleMousePosition(position))
     {
@@ -199,7 +199,7 @@ void InputSystem::HandleCursorEnterEvent(bool entered)
     else
     {
         m_CursorPosition.reset();
-#if defined(PANDORA_WEB_UI)
+#if defined(TARGET_PLATFORM_NATIVE)
         if (GetWebUI())
         {
             GetWebUI()->HandleCursorLeave();

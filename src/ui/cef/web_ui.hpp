@@ -21,7 +21,7 @@ namespace WingsOfSteel
 
 class WebUIClient;
 
-// The native web UI (PANDORA_WEB_UI): CEF renders the game's web UI off-screen, and it is drawn over
+// The native web UI: CEF renders the game's web UI off-screen, and it is drawn over
 // the game in UIRenderPass, under the debug draw and ImGui.
 //
 // - The UI is the game's static web build in a `ui` directory next to the executable, served as

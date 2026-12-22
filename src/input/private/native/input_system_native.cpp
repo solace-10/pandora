@@ -7,12 +7,9 @@
 
 #include "input/input_system.hpp"
 #include "pandora.hpp"
-#include "render/window.hpp"
-
-#if defined(PANDORA_WEB_UI)
 #include "imgui/imgui.hpp"
+#include "render/window.hpp"
 #include "ui/cef/web_ui.hpp"
-#endif
 
 namespace WingsOfSteel::Private
 {
@@ -69,7 +66,6 @@ void InputSystemNative::Initialize()
         GetInputSystem()->HandleCursorEnterEvent(entered == GLFW_TRUE);
     });
 
-#if defined(PANDORA_WEB_UI)
     // Text typed into the web UI. Installed before ImGui's, which chains to it.
     glfwSetCharCallback(pWindow, [](GLFWwindow* pWindow, unsigned int codepoint) {
         if (GetWebUI() && !ImGui::GetIO().WantCaptureKeyboard)
@@ -77,7 +73,6 @@ void InputSystemNative::Initialize()
             GetWebUI()->HandleChar(codepoint);
         }
     });
-#endif
 
     // If possible, get the positions based on the raw motion, which is not affected by OS-level
     // settings regarding mouse acceleration.

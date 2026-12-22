@@ -7,7 +7,7 @@
 
 #include "pandora.hpp"
 
-#if defined(PANDORA_WEB_UI)
+#if defined(TARGET_PLATFORM_NATIVE)
 #include "ui/cef/web_ui.hpp"
 #endif
 
@@ -37,7 +37,7 @@ void UIRenderPass::Execute(wgpu::CommandEncoder& encoder)
 
     wgpu::RenderPassEncoder renderPass = encoder.BeginRenderPass(&renderpass);
 
-#if defined(PANDORA_WEB_UI)
+#if defined(TARGET_PLATFORM_NATIVE)
     // Under the debug draw and ImGui. Before the global uniforms, as it binds a group 0 of its own.
     if (WebUI* pWebUI = GetWebUI())
     {

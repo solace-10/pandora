@@ -6,7 +6,7 @@
  * pandora.call(name, payload) → the C++ handler registered with UIBridge::On(name, fn).
  *
  * Web: calls go through the embind function Module.pandoraInvoke.
- * Native (PANDORA_WEB_UI): the CEF host defines __pandora.native and __pandora.invoke before the
+ * Native: the CEF host defines __pandora.native and __pandora.invoke before the
  * page loads, and holds its events until this module tells it it's listening.
  */
 

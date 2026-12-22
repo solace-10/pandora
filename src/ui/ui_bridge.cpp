@@ -9,7 +9,7 @@
 
 #include "core/log.hpp"
 
-#if defined(PANDORA_WEB_UI)
+#if defined(TARGET_PLATFORM_NATIVE)
 #include "ui/cef/web_ui.hpp"
 #endif
 
@@ -37,14 +37,11 @@ void UIBridge::Emit(const std::string& name, const nlohmann::json& payload)
     }
 
     bridge.call<void>("dispatch", name, payload.dump());
-#elif defined(PANDORA_WEB_UI)
+#else
     if (WebUI* pWebUI = GetWebUI())
     {
         pWebUI->Emit(name, payload.dump());
     }
-#else
-    (void)name;
-    (void)payload;
 #endif
 }
 

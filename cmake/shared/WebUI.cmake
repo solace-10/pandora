@@ -1,10 +1,10 @@
 # The native web UI (src/ui/cef/): CEF, the Chromium Embedded Framework, rendering the game's web UI
-# off-screen. Included only when PANDORA_WEB_UI is on.
+# off-screen. Native builds only.
 #
 # CEF's prebuilt minimal distribution is pinned to its LTS branch, so upgrades stay rare: the UI is
 # local content, so there's no need to chase every Chromium release. It lives outside ext/ and
-# DependencyCache.cmake, as it is large (~250 MB download, ~1 GB unpacked) and only games that opt in
-# need it. With PANDORA_DEPS_CACHE set it is unpacked there once and shared by every checkout, as
+# DependencyCache.cmake, as it is large (~250 MB download, ~1 GB unpacked) and web builds don't need
+# it. With PANDORA_DEPS_CACHE set it is unpacked there once and shared by every checkout, as
 # nothing writes into it (libcef_dll_wrapper builds in the build directory); without it, it goes into
 # the build directory.
 #
@@ -86,7 +86,6 @@ else()
 endif()
 
 target_include_directories(pandora SYSTEM PUBLIC "${CEF_INCLUDE_PATH}")
-target_compile_definitions(pandora PUBLIC PANDORA_WEB_UI=1)
 target_link_libraries(pandora PUBLIC libcef_dll_wrapper ${CEF_STANDARD_LIBS})
 if(TARGET_PLATFORM_WINDOWS)
     target_link_libraries(pandora PUBLIC "${CEF_BINARY_DIR}/libcef.lib")
