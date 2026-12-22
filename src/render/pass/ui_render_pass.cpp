@@ -7,6 +7,10 @@
 
 #include "pandora.hpp"
 
+#if defined(PANDORA_WEB_UI)
+#include "ui/cef/web_ui.hpp"
+#endif
+
 namespace WingsOfSteel
 {
 
@@ -32,6 +36,15 @@ void UIRenderPass::Execute(wgpu::CommandEncoder& encoder)
     };
 
     wgpu::RenderPassEncoder renderPass = encoder.BeginRenderPass(&renderpass);
+
+#if defined(PANDORA_WEB_UI)
+    // Under the debug draw and ImGui. Before the global uniforms, as it binds a group 0 of its own.
+    if (WebUI* pWebUI = GetWebUI())
+    {
+        pWebUI->Render(renderPass);
+    }
+#endif
+
     GetRenderSystem()->BindGlobalUniforms(renderPass);
 
     GetDebugRender()->Render(renderPass);

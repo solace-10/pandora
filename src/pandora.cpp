@@ -24,6 +24,10 @@
 #include "vfs/file.hpp"
 #include "vfs/vfs.hpp"
 
+#if defined(PANDORA_WEB_UI)
+#include "ui/cef/web_ui.hpp"
+#endif
+
 namespace WingsOfSteel
 {
 
@@ -35,6 +39,9 @@ std::unique_ptr<ResourceSystem> g_pResourceSystem;
 std::shared_ptr<Scene> g_pActiveScene;
 std::unique_ptr<VFS> g_pVFS;
 std::unique_ptr<Window> g_pWindow;
+#if defined(PANDORA_WEB_UI)
+std::unique_ptr<WebUI> g_pWebUI;
+#endif
 
 GameInitializeCallback g_GameInitializeCallback;
 GameUpdateCallback g_GameUpdateCallback;
@@ -66,6 +73,10 @@ void Initialize(const WindowSettings& windowSettings, GameInitializeCallback gam
             g_pInputSystem->Initialize();
             g_pImGuiSystem = std::make_unique<ImGuiSystem>();
             g_pDebugRender = std::make_unique<DebugRender>();
+#if defined(PANDORA_WEB_UI)
+            // Before the game, so that its first UIBridge::Emit() calls are kept for the page.
+            g_pWebUI = std::make_unique<WebUI>();
+#endif
             g_GameInitializeCallback();
             g_PreviousFrameStart = static_cast<float>(glfwGetTime());
 
@@ -92,6 +103,9 @@ void Update()
 
     GetImGuiSystem()->OnFrameStart();
 
+#if defined(PANDORA_WEB_UI)
+    g_pWebUI->Update();
+#endif
     GetVFS()->Update();
     GetResourceSystem()->Update();
     GetInputSystem()->Update();
@@ -112,6 +126,10 @@ void Update()
 void Shutdown()
 {
     g_GameShutdownCallback();
+
+#if defined(PANDORA_WEB_UI)
+    g_pWebUI.reset();
+#endif
 
     // Although all the systems are unique pointers and will be cleaned up,
     // this ensures they are shut down in a deterministic order. Everything
@@ -171,6 +189,13 @@ Window* GetWindow()
 {
     return g_pWindow.get();
 }
+
+#if defined(PANDORA_WEB_UI)
+WebUI* GetWebUI()
+{
+    return g_pWebUI.get();
+}
+#endif
 
 void InitializeLogging()
 {

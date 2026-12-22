@@ -13,7 +13,8 @@ namespace WingsOfSteel
 //
 // - Web: Emit() calls window.__pandora.dispatch(name, json); the page calls back through the
 //   embind function Module.pandoraInvoke(name, json).
-// - Native: a no-op until the CEF host provides a backend.
+// - Native with PANDORA_WEB_UI: the CEF host (ui/cef/web_ui.hpp) runs the same script calls in its
+//   page, and the page calls back through CefMessageRouter. Without it, Emit() is a no-op.
 class UIBridge
 {
 public:

@@ -9,6 +9,10 @@
 
 #include "core/log.hpp"
 
+#if defined(PANDORA_WEB_UI)
+#include "ui/cef/web_ui.hpp"
+#endif
+
 namespace WingsOfSteel
 {
 
@@ -33,8 +37,12 @@ void UIBridge::Emit(const std::string& name, const nlohmann::json& payload)
     }
 
     bridge.call<void>("dispatch", name, payload.dump());
+#elif defined(PANDORA_WEB_UI)
+    if (WebUI* pWebUI = GetWebUI())
+    {
+        pWebUI->Emit(name, payload.dump());
+    }
 #else
-    // ponytail: no native UI until the CEF host (WING-198) adds a backend here.
     (void)name;
     (void)payload;
 #endif

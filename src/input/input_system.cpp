@@ -13,6 +13,10 @@
 #include "pandora.hpp"
 #include "render/window.hpp"
 
+#if defined(PANDORA_WEB_UI)
+#include "ui/cef/web_ui.hpp"
+#endif
+
 namespace WingsOfSteel
 {
 
@@ -78,6 +82,13 @@ void InputSystem::HandleMouseWheelEvent(double xOffset, double yOffset)
     }
 #endif
 
+#if defined(PANDORA_WEB_UI)
+    if (GetWebUI() && GetWebUI()->HandleMouseWheel(xOffset, yOffset))
+    {
+        return;
+    }
+#endif
+
     const glm::vec2 offset(static_cast<float>(xOffset), static_cast<float>(yOffset));
     for (auto& callbackInfo : m_MouseWheelCallbacks)
     {
@@ -90,6 +101,13 @@ void InputSystem::HandleKeyboardEvent(int key, int scancode, int action, int mod
 #if defined(TARGET_PLATFORM_NATIVE)
     // There is an issue with the current version of ImGUI where web builds can spuriously set WantCaptureMouse/WantCaptureKeyboard, causing events to be lost.
     if (ImGui::GetIO().WantCaptureKeyboard)
+    {
+        return;
+    }
+#endif
+
+#if defined(PANDORA_WEB_UI)
+    if (GetWebUI() && GetWebUI()->HandleKey(key, scancode, action, mods))
     {
         return;
     }
@@ -117,6 +135,13 @@ void InputSystem::HandleMouseButtonEvent(int button, int action, int mods)
     }
 #endif
 
+#if defined(PANDORA_WEB_UI)
+    if (GetWebUI() && GetWebUI()->HandleMouseButton(button, action, mods))
+    {
+        return;
+    }
+#endif
+
     for (auto& callbackInfo : m_MouseCallbacks)
     {
         if (static_cast<int>(callbackInfo.button) == button)
@@ -134,6 +159,14 @@ void InputSystem::HandleMouseButtonEvent(int button, int action, int mods)
 // The mouse delta will be (0,0) if the mouse has just returned to the window.
 void InputSystem::HandleMousePositionEvent(const glm::vec2& position)
 {
+#if defined(PANDORA_WEB_UI)
+    // Over the web UI, the game doesn't see the cursor move, as on web, where the page gets it instead.
+    if (GetWebUI() && GetWebUI()->HandleMousePosition(position))
+    {
+        return;
+    }
+#endif
+
     m_PreviousCursorPosition = m_CursorPosition;
 
     m_CursorPosition = glm::vec2(
@@ -166,6 +199,12 @@ void InputSystem::HandleCursorEnterEvent(bool entered)
     else
     {
         m_CursorPosition.reset();
+#if defined(PANDORA_WEB_UI)
+        if (GetWebUI())
+        {
+            GetWebUI()->HandleCursorLeave();
+        }
+#endif
     }
 }
 
