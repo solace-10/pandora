@@ -283,6 +283,8 @@ fn fragmentMain(@builtin(position) position: vec4f) -> @location(0) vec4f {
                 // The game's window is X11 (Dawn's GLFW has no Wayland), so CEF uses the same display
                 // rather than picking Wayland from the session type and failing without a Wayland socket.
                 pCommandLine->AppendSwitchWithValue("ozone-platform", "x11");
+                // The game stores no passwords, so CEF mustn't open the player's desktop wallet for a key.
+                pCommandLine->AppendSwitchWithValue("password-store", "basic");
 #endif
             }
         }
