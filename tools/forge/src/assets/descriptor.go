@@ -37,12 +37,14 @@ var commonFields = map[string]bool{
 	"tool":        true,
 }
 
-// Descriptor is a single parsed asset descriptor.
+// Descriptor is a parsed asset descriptor, for a single file. One whose source
+// is a directory becomes a Descriptor for each file in it.
 type Descriptor struct {
 	// DescriptorPath is the absolute path of the descriptor file.
 	DescriptorPath string
 	// RelPath is the descriptor's path relative to the project root, used in
-	// messages and stored in the cache index.
+	// messages and stored in the cache index. When the source is a directory,
+	// the file's path in it follows in brackets.
 	RelPath string
 	// Engine is set for descriptors from Pandora's own assets directory.
 	Engine bool
@@ -105,12 +107,23 @@ func Discover(projectRoot string, roots []Root, dataCoreDir string) ([]*Descript
 				return nil
 			}
 
-			descriptor, err := parseDescriptor(path, projectRoot, root, dataCoreDir)
+			descriptor, err := parseDescriptor(path, projectRoot, root)
 			if err != nil {
 				return err
 			}
 
-			descriptors = append(descriptors, descriptor)
+			files, err := expand(descriptor, root.Dir)
+			if err != nil {
+				return err
+			}
+
+			for _, file := range files {
+				if err := resolve(file, dataCoreDir); err != nil {
+					return err
+				}
+			}
+
+			descriptors = append(descriptors, files...)
 			return nil
 		})
 
@@ -130,7 +143,7 @@ func Discover(projectRoot string, roots []Root, dataCoreDir string) ([]*Descript
 	return descriptors, nil
 }
 
-func parseDescriptor(path, projectRoot string, root Root, dataCoreDir string) (*Descriptor, error) {
+func parseDescriptor(path, projectRoot string, root Root) (*Descriptor, error) {
 	relPath, err := filepath.Rel(projectRoot, path)
 	if err != nil {
 		return nil, fmt.Errorf("failed to get relative path for %s: %w", path, err)
@@ -181,20 +194,20 @@ func parseDescriptor(path, projectRoot string, root Root, dataCoreDir string) (*
 		return nil, fmt.Errorf("failed to encode options of %s: %w", relPath, err)
 	}
 
-	if err := resolve(descriptor, root.Dir, dataCoreDir); err != nil {
-		return nil, err
-	}
-
 	return descriptor, nil
 }
 
-func resolve(d *Descriptor, assetsDir, dataCoreDir string) error {
+// expand finds the descriptor's source. If it is a directory, it returns a
+// descriptor for every file in it, as if each had its own with the same fields.
+// Other descriptors are skipped, and so are hidden files, which editors and
+// operating systems leave behind.
+func expand(d *Descriptor, assetsDir string) ([]*Descriptor, error) {
 	if d.Source == "" {
-		return fmt.Errorf("%s: 'source' is required", d.RelPath)
+		return nil, fmt.Errorf("%s: 'source' is required", d.RelPath)
 	}
 
 	if err := validateRelative(d.RelPath, "source", d.Source); err != nil {
-		return err
+		return nil, err
 	}
 
 	d.Source = filepath.ToSlash(filepath.Clean(d.Source))
@@ -202,21 +215,69 @@ func resolve(d *Descriptor, assetsDir, dataCoreDir string) error {
 
 	info, err := os.Stat(d.SourcePath)
 	if err != nil {
-		return fmt.Errorf("%s: source '%s' cannot be read: %w", d.RelPath, d.Source, err)
+		return nil, fmt.Errorf("%s: source '%s' cannot be read: %w", d.RelPath, d.Source, err)
 	}
-	if info.IsDir() {
-		return fmt.Errorf("%s: source '%s' is a directory", d.RelPath, d.Source)
+	if !info.IsDir() {
+		return []*Descriptor{d}, nil
 	}
 
+	var files []*Descriptor
+	err = filepath.WalkDir(d.SourcePath, func(path string, entry os.DirEntry, err error) error {
+		if err != nil {
+			return err
+		}
+		if path != d.SourcePath && strings.HasPrefix(entry.Name(), ".") {
+			if entry.IsDir() {
+				return filepath.SkipDir
+			}
+			return nil
+		}
+		if entry.IsDir() || strings.HasSuffix(entry.Name(), DescriptorSuffix) {
+			return nil
+		}
+
+		name, err := filepath.Rel(d.SourcePath, path)
+		if err != nil {
+			return err
+		}
+		name = filepath.ToSlash(name)
+
+		file := *d
+		file.RelPath = fmt.Sprintf("%s (%s)", d.RelPath, name)
+		file.Source = d.Source + "/" + name
+		file.SourcePath = path
+		if d.Destination != "" {
+			tool, err := ToolFor(&file)
+			if err != nil {
+				return err
+			}
+			file.Destination = d.Destination + "/" + withOutputExtension(name, tool)
+		}
+		files = append(files, &file)
+		return nil
+	})
+	if err != nil {
+		return nil, fmt.Errorf("%s: source '%s' cannot be read: %w", d.RelPath, d.Source, err)
+	}
+
+	return files, nil
+}
+
+// withOutputExtension returns the path with the extension of the tool's output.
+func withOutputExtension(path string, tool Tool) string {
+	extension := filepath.Ext(path)
+	return strings.TrimSuffix(path, extension) + tool.OutputExtension(extension)
+}
+
+// resolve works out where the output of a single file goes.
+func resolve(d *Descriptor, dataCoreDir string) error {
 	tool, err := ToolFor(d)
 	if err != nil {
 		return err
 	}
 
 	if d.Destination == "" {
-		// Default to the source path with the tool's output extension.
-		sourceExt := filepath.Ext(d.Source)
-		d.Destination = strings.TrimSuffix(d.Source, sourceExt) + tool.OutputExtension(sourceExt)
+		d.Destination = withOutputExtension(d.Source, tool)
 	} else if err := validateRelative(d.RelPath, "destination", d.Destination); err != nil {
 		return err
 	}

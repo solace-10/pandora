@@ -20,7 +20,7 @@ close to nothing.
 ## Asset descriptors
 
 Every `*.asset.json` file under `game/assets` or `pandora/assets` describes one
-asset. `source` is relative to the assets directory the descriptor is in, and
+asset, or a folder of them. `source` is relative to the assets directory the descriptor is in, and
 `destination` is relative to
 `game/bin/data/core` — which is what the game sees through the VFS, so a
 destination of `fonts/UbuntuMono-R.ttf` is loaded as `/fonts/UbuntuMono-R.ttf`.
@@ -34,9 +34,23 @@ destination of `fonts/UbuntuMono-R.ttf` is loaded as `/fonts/UbuntuMono-R.ttf`.
 
 | Field | Required | Meaning |
 |---|---|---|
-| `source` | yes | Input file, relative to the descriptor's assets directory |
+| `source` | yes | Input file or folder, relative to the descriptor's assets directory |
 | `destination` | no | Output file, relative to `game/bin/data/core`. Defaults to the source path with the tool's output extension |
 | `tool` | no | Overrides the tool chosen from the source's extension |
+
+If `source` is a folder, every file in it and its subfolders is compiled as if it
+had its own descriptor with the same fields, and `destination` is the folder to
+write to. New files need no descriptor. This suits data that is copied unchanged,
+such as shaders and JSON:
+
+```json
+{
+    "source": "shaders"
+}
+```
+
+Hidden files and other descriptors in the folder are skipped. A file in it can't
+also have its own descriptor, unless that one writes to another destination.
 
 Unrecognised fields are an error rather than being ignored, so a typo fails the
 build instead of silently shipping a wrongly compiled asset.

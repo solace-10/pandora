@@ -24,7 +24,7 @@ var AssetsCmd = &cobra.Command{
 	Long: `Compile game and engine assets described by descriptors into their shipping form.
 
 Every '*.asset.json' file under game/assets and pandora/assets is read as a
-descriptor naming a source file, an optional destination, and any
+descriptor naming a source file or folder, an optional destination, and any
 format-specific options. The tool used is chosen from the source's extension:
 images are encoded to KTX2, .blend files are exported to GLB by Blender, and
 anything without a dedicated tool is copied verbatim.
