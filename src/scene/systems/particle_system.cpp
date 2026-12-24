@@ -84,10 +84,10 @@ void ParticleSystem::Preload(const std::string& effectPath)
     RequestEffect(effectPath, [](const ParticleEffect& effect) {});
 }
 
-void ParticleSystem::Spawn(const std::string& effectPath, const glm::vec3& position, const glm::vec3& velocity, float scale)
+void ParticleSystem::Spawn(const std::string& effectPath, const glm::vec3& position, const glm::vec3& velocity, float scale, const glm::vec3& tint)
 {
-    RequestEffect(effectPath, [this, position, velocity, scale](const ParticleEffect& effect) {
-        m_Simulation.Spawn(effect, position, velocity, scale);
+    RequestEffect(effectPath, [this, position, velocity, scale, tint](const ParticleEffect& effect) {
+        m_Simulation.Spawn(effect, position, velocity, scale, tint);
     });
 }
 

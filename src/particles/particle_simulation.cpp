@@ -50,7 +50,7 @@ float Particle::GetCurrentSize() const
 
 glm::vec4 Particle::GetCurrentColor() const
 {
-    return SampleKeys(pLayer->colorOverLife, age / lifetime);
+    return SampleKeys(pLayer->colorOverLife, age / lifetime) * glm::vec4(tint, 1.0f);
 }
 
 float Particle::GetCurrentFrame() const
@@ -59,14 +59,14 @@ float Particle::GetCurrentFrame() const
     return first + (static_cast<float>(pLayer->lastFrame) - first) * age / lifetime;
 }
 
-void ParticleSimulation::Spawn(const ParticleEffect& effect, const glm::vec3& position, const glm::vec3& velocity, float scale)
+void ParticleSimulation::Spawn(const ParticleEffect& effect, const glm::vec3& position, const glm::vec3& velocity, float scale, const glm::vec3& tint)
 {
     for (const ParticleLayer& layer : effect.layers)
     {
         const uint32_t count = static_cast<uint32_t>(std::lround(std::max(0.0f, layer.count.Pick())));
         if (count > 0)
         {
-            m_Emitters.push_back({ .pLayer = &layer, .position = position, .velocity = velocity, .scale = scale, .count = count });
+            m_Emitters.push_back({ .pLayer = &layer, .position = position, .velocity = velocity, .scale = scale, .tint = tint, .count = count });
             EmitDue(m_Emitters.back()); // So the effect shows from this frame, whichever order systems update in.
         }
     }
@@ -129,6 +129,7 @@ void ParticleSimulation::Emit(const Emitter& emitter, float age)
     particle.size = layer.size.Pick() * emitter.scale;
     particle.rotation = glm::radians(layer.rotation.Pick());
     particle.spin = glm::radians(layer.spin.Pick());
+    particle.tint = emitter.tint;
     particle.velocity = emitter.velocity + direction * layer.speed.Pick() * emitter.scale;
     // The emitter keeps up with whatever spawned it. The cube root fills the sphere evenly.
     particle.position = emitter.position + emitter.velocity * (emitter.age - age) + direction * layer.radius * emitter.scale * std::cbrt(Random::Get(1.0f));
