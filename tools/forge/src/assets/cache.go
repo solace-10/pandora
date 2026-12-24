@@ -121,6 +121,42 @@ func (c *Cache) StoreObject(key, sourcePath string) error {
 	return moveFile(sourcePath, c.ObjectPath(key))
 }
 
+func (c *Cache) dependenciesPath(baseKey string) string {
+	return filepath.Join(c.dir, "dependencies", baseKey+".json")
+}
+
+// Dependencies returns the files the tool used when it last compiled an asset
+// with this key. It has none if they are unknown, which only costs a rebuild.
+func (c *Cache) Dependencies(baseKey string) []string {
+	var dependencies []string
+	if data, err := os.ReadFile(c.dependenciesPath(baseKey)); err == nil {
+		if err := json.Unmarshal(data, &dependencies); err != nil {
+			return nil
+		}
+	}
+
+	return dependencies
+}
+
+// StoreDependencies records the files the tool used. Most tools use none, and
+// get no record.
+func (c *Cache) StoreDependencies(baseKey string, dependencies []string) error {
+	if len(dependencies) == 0 {
+		// An earlier compile may have had some.
+		if err := os.Remove(c.dependenciesPath(baseKey)); err != nil && !os.IsNotExist(err) {
+			return fmt.Errorf("failed to clear the asset's dependencies: %w", err)
+		}
+		return nil
+	}
+
+	data, err := json.Marshal(dependencies)
+	if err != nil {
+		return fmt.Errorf("failed to encode the asset's dependencies: %w", err)
+	}
+
+	return writeFileAtomic(c.dependenciesPath(baseKey), data)
+}
+
 // Save writes the index to disk.
 func (c *Cache) Save() error {
 	c.index.Version = indexVersion

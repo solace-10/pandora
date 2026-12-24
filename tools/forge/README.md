@@ -99,6 +99,48 @@ per second whatever it was compressed at, and the encode is paid once by the
 cache. The one texture that gets no zstd is a `basis-lz` one, where `ktx` refuses
 it because BasisLZ already carries its own entropy coding.
 
+#### `blend`
+
+Handles `.blend` and produces the `.glb` that `ResourceModel` loads. It takes no
+options:
+
+```json
+{
+    "source": "models/raiders/interceptor.blend"
+}
+```
+
+It exports what Blender's own File > Export > glTF would with "Apply Modifiers"
+and "Custom Properties" ticked: every object, hidden ones included, with
+textures embedded. Cameras, lights and animations are left out, as the engine
+doesn't use them. The settings are in `src/assets/export_blend.py`.
+
+Blender isn't vendored. Forge uses the first of these it finds, which must be
+Blender 5.2 or newer (tested with 5.2.6 and 5.3.1):
+
+1. the executable `FORGE_BLENDER` is set to, as a full path
+2. `blender` on the `PATH`
+3. the newest one in `C:\Program Files\Blender Foundation\` or `/Applications/`
+
+It runs with factory settings and without the user's preferences, add-ons and
+startup scripts. Scripts inside the `.blend` don't run, so neither do drivers
+which need Python.
+
+The export fails if an object uses a texture or linked `.blend` that doesn't
+exist. Blender itself would leave it out without an error.
+
+**Commit the `.glb`**, unlike other compiled assets, along with any change to its
+`.blend`. That is what lets machines without Blender build. Forge stamps each
+one with a hash of the `.blend` and the files it uses (`asset.extras.forge` in
+its JSON), so without a usable Blender:
+
+- a `.glb` that matches its sources is used as it is
+- one that is missing, out of date, or not compiled by Forge fails the build
+
+The stamp doesn't cover the Blender version or export settings. On a machine
+with Blender, changing either recompiles every model, and the results should be
+committed too. Projects without a `.blend` descriptor never look for Blender.
+
 ### Usage
 
 `usage` is the field that decides everything about the output format, so an
@@ -167,6 +209,12 @@ back restores the previous artifact without recompiling. Because the encoder's
 version is part of the key, updating the vendored `ktx` re-encodes every
 texture rather than leaving a mix of old and new artifacts behind.
 
+A `.blend` can use other files, such as a texture several models share. Blender
+reports them when it exports, Forge records them in `.forge-cache/dependencies`,
+and from then on their contents are part of the key too. Blender's version is
+kept in `.forge-cache/blender.json` until its executable changes, so a build with
+nothing to do doesn't start Blender.
+
 The cache sits outside `build/` on purpose, so wiping the build directory does
 not force every texture to be encoded again.
 
@@ -180,7 +228,8 @@ left in place and reported rather than deleted.
 
 `forge assets` takes `--force` to ignore the cache, `--clean` to remove
 compiled assets and the cache, `--jobs` to set concurrency, and `--verbose` to
-also list assets that were already up to date.
+also list assets that were already up to date. `--clean` also removes compiled
+`.glb` files, which are committed: restore them with git.
 
 ## Adding a tool
 
@@ -192,7 +241,13 @@ change.
 version of any external encoder invoked, otherwise upgrading that encoder will
 leave stale artifacts in the cache.
 
+If the output also depends on files other than the source, `Compile` must list
+them in `job.Dependencies`. A tool whose program may not be installed can
+implement `ExistingChecker` to accept output that was committed.
+
 ## Building
+
+Run the tests with `go test ./...` from `src/`. They don't need Blender.
 
 Forge is committed prebuilt in `bin/`, one binary per host platform, named
 `forge-<GOOS>-<GOARCH>` to match the `ktx` directories beside it:

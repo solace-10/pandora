@@ -1,6 +1,7 @@
 package assets
 
 import (
+	"errors"
 	"fmt"
 	"os"
 	"path/filepath"
@@ -50,8 +51,11 @@ type Result struct {
 type plan struct {
 	descriptor *Descriptor
 	tool       Tool
-	key        string
-	action     action
+	// baseKey is the key before any dependencies are added to it. See
+	// withDependencies.
+	baseKey string
+	key     string
+	action  action
 	// err records a failure to work out what this asset needs, so that one
 	// unusable descriptor - or one missing encoder - does not stop every other
 	// asset from being compiled.
@@ -122,14 +126,20 @@ func buildPlans(descriptors []*Descriptor, cache *Cache, options Options) []*pla
 		}
 		item.tool = tool
 
-		key, err := cacheKey(descriptor, tool)
-		if err != nil {
+		item.baseKey, err = cacheKey(descriptor, tool)
+		if checker, ok := tool.(ExistingChecker); ok && errors.Is(err, ErrUnavailable) {
+			// Without a key, the asset is looked at again once the tool can run.
+			if checkErr := checker.CheckExisting(descriptor); checkErr != nil {
+				item.err = fmt.Errorf("%w\n%w", checkErr, err)
+			}
+			continue
+		} else if err != nil {
 			item.err = err
 			continue
 		}
 
-		item.key = key
-		item.action = decide(descriptor, cache, key, options)
+		item.key = withDependencies(item.baseKey, descriptor, cache.Dependencies(item.baseKey))
+		item.action = decide(descriptor, cache, item.key, options)
 	}
 
 	return plans
@@ -246,6 +256,12 @@ func execute(item *plan, cache *Cache, options Options) (IndexEntry, error) {
 		if err := item.tool.Compile(job); err != nil {
 			return entry, err
 		}
+
+		if err := cache.StoreDependencies(item.baseKey, job.Dependencies); err != nil {
+			return entry, err
+		}
+		item.key = withDependencies(item.baseKey, descriptor, job.Dependencies)
+		entry.Key = item.key
 
 		if err := cache.StoreObject(item.key, temp); err != nil {
 			return entry, err
@@ -414,6 +430,33 @@ func cacheKey(descriptor *Descriptor, tool Tool) (string, error) {
 	sum := xxh3.HashString128(buffer.String())
 
 	return fmt.Sprintf("%016x%016x", sum.Hi, sum.Lo), nil
+}
+
+// withDependencies extends a key with the contents of the files the tool
+// reported using. Only the tool can tell which those are, so an asset that was
+// never compiled has none yet - and no cached artifact either. A missing file
+// counts as a change.
+func withDependencies(key string, descriptor *Descriptor, dependencies []string) string {
+	if len(dependencies) == 0 {
+		return key
+	}
+
+	var buffer strings.Builder
+	buffer.WriteString(key)
+	for _, dependency := range dependencies {
+		hash, err := HashFile(filepath.Join(filepath.Dir(descriptor.SourcePath), filepath.FromSlash(dependency)))
+		if err != nil {
+			hash = "missing"
+		}
+		buffer.WriteByte(0)
+		buffer.WriteString(dependency)
+		buffer.WriteByte(0)
+		buffer.WriteString(hash)
+	}
+
+	sum := xxh3.HashString128(buffer.String())
+
+	return fmt.Sprintf("%016x%016x", sum.Hi, sum.Lo)
 }
 
 // Clean removes every artifact Forge produced, along with the cache itself.

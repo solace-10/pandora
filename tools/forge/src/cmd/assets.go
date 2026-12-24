@@ -26,8 +26,8 @@ var AssetsCmd = &cobra.Command{
 Every '*.asset.json' file under game/assets and pandora/assets is read as a
 descriptor naming a source file, an optional destination, and any
 format-specific options. The tool used is chosen from the source's extension:
-images are encoded to KTX2, and anything without a dedicated tool is copied
-verbatim.
+images are encoded to KTX2, .blend files are exported to GLB by Blender, and
+anything without a dedicated tool is copied verbatim.
 
 Pandora's assets are written to a 'pandora' directory inside the top level
 directory they belong in, e.g. shaders/pandora/, and those paths are reserved

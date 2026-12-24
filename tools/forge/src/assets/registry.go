@@ -1,6 +1,7 @@
 package assets
 
 import (
+	"errors"
 	"fmt"
 	"path/filepath"
 	"sort"
@@ -15,6 +16,11 @@ type Job struct {
 	// OutputPath is where the tool must write its result. It is a temporary
 	// path; the compiler moves the result into place once the tool succeeds.
 	OutputPath string
+
+	// Dependencies is set by a tool whose output also depends on files other
+	// than the source, as slash separated paths relative to the source's
+	// directory. A change to any of them recompiles the asset.
+	Dependencies []string
 }
 
 // Tool compiles one kind of source asset.
@@ -38,6 +44,17 @@ type Tool interface {
 
 	// Compile reads the job's source and writes its output.
 	Compile(job *Job) error
+}
+
+// ErrUnavailable is wrapped by a Fingerprint error when this machine lacks a
+// program the tool needs.
+var ErrUnavailable = errors.New("cannot compile on this machine")
+
+// ExistingChecker is implemented by tools which can do without their program
+// when the output is already in place, because it was committed. CheckExisting
+// returns an error unless that output is known to match the current sources.
+type ExistingChecker interface {
+	CheckExisting(d *Descriptor) error
 }
 
 // FallbackToolName is used for any extension no tool has registered for.
