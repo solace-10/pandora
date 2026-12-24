@@ -39,9 +39,10 @@ namespace
 {
 
     // Messages from the page that the host handles itself, rather than the game's UIBridge::On().
-    // __pandoraReady comes from pandora-bridge.ts, __pandoraTextFocus from the helper's injected script.
+    // __pandoraReady comes from pandora-bridge.ts, the others from the helper's injected script.
     constexpr const char* kReadyMessage = "__pandoraReady";
     constexpr const char* kTextFocusMessage = "__pandoraTextFocus";
+    constexpr const char* kPointerOverMessage = "__pandoraPointerOver";
 
     constexpr int kWheelPixelsPerLine = 40;
     constexpr auto kDoubleClickTime = std::chrono::milliseconds(500);
@@ -490,6 +491,10 @@ public:
         {
             m_pWebUI->m_TextFieldFocused = payloadJson == "true";
         }
+        else if (name == kPointerOverMessage)
+        {
+            m_pWebUI->m_PointerOverElement = payloadJson == "true";
+        }
         else
         {
             UIBridge::Invoke(name, payloadJson);
@@ -793,6 +798,7 @@ void WebUI::OnPageLoadStarted()
 {
     m_PageReady = false;
     m_TextFieldFocused = false;
+    m_PointerOverElement = true;
 }
 
 void WebUI::OnPageReady()
@@ -843,7 +849,7 @@ void WebUI::ExecuteJavaScript(const std::string& code)
 
 bool WebUI::IsUnderCursor() const
 {
-    if (!m_CursorPosition.has_value())
+    if (!m_CursorPosition.has_value() || !m_PointerOverElement)
     {
         return false;
     }

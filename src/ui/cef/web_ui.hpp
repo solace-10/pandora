@@ -30,7 +30,8 @@ class WebUIClient;
 //   blocked, as CEF runs unsandboxed.
 // - Paint is software: CEF hands over a BGRA buffer and its dirty rects, which go straight into a
 //   texture. A copy of its alpha decides who gets the mouse: the UI where it has drawn something,
-//   the game elsewhere.
+//   the game elsewhere. Elements with `pointer-events: none` leave it to the game, as on web, once the
+//   page has reported what is under the cursor (a frame or two after it moves).
 // - The keyboard goes to the UI only while a text field has focus, which the page reports. In
 //   cursor-locked mode everything goes to the game.
 // - UIBridge::Emit() ends up in Emit() below; calls from the page come back through
@@ -96,6 +97,7 @@ private:
     uint32_t m_GameButtons{ 0 }; // Buttons pressed over the game, which keep the mouse until released.
     int m_Mods{ 0 };
     bool m_TextFieldFocused{ false };
+    bool m_PointerOverElement{ true }; // Until the page reports otherwise.
     int m_LastClickButton{ -1 };
     int m_ClickCount{ 0 };
     std::chrono::steady_clock::time_point m_LastClickTime;
