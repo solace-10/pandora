@@ -1,7 +1,6 @@
 package assets
 
 import (
-	"errors"
 	"fmt"
 	"path/filepath"
 	"sort"
@@ -44,17 +43,6 @@ type Tool interface {
 
 	// Compile reads the job's source and writes its output.
 	Compile(job *Job) error
-}
-
-// ErrUnavailable is wrapped by a Fingerprint error when this machine lacks a
-// program the tool needs.
-var ErrUnavailable = errors.New("cannot compile on this machine")
-
-// ExistingChecker is implemented by tools which can do without their program
-// when the output is already in place, because it was committed. CheckExisting
-// returns an error unless that output is known to match the current sources.
-type ExistingChecker interface {
-	CheckExisting(d *Descriptor) error
 }
 
 // FallbackToolName is used for any extension no tool has registered for.

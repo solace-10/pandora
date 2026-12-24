@@ -1,9 +1,7 @@
 package assets
 
 import (
-	"bytes"
 	_ "embed"
-	"encoding/binary"
 	"encoding/json"
 	"errors"
 	"fmt"
@@ -46,10 +44,6 @@ var blenderSlots = make(chan struct{}, 8)
 
 // blendTool exports a .blend to the .glb the engine loads, using the Blender
 // installed on this machine.
-//
-// Its output is meant to be committed, so that machines without Blender can
-// build. Every .glb is stamped with a hash of the files it was compiled from,
-// which is how such a machine knows that the committed one is current.
 type blendTool struct{}
 
 func (t *blendTool) Name() string {
@@ -119,156 +113,7 @@ func (t *blendTool) Compile(job *Job) error {
 		return fmt.Errorf("failed to read the dependencies blender reported: %w", err)
 	}
 
-	sourcesHash, err := hashSources(job.Descriptor, job.Dependencies)
-	if err != nil {
-		return err
-	}
-
-	glb, err := os.ReadFile(output)
-	if err != nil {
-		return fmt.Errorf("failed to read the exported model: %w", err)
-	}
-	glb, err = writeStamp(glb, blendStamp{Sources: sourcesHash, Dependencies: job.Dependencies})
-	if err != nil {
-		return err
-	}
-
-	return os.WriteFile(job.OutputPath, glb, 0644)
-}
-
-var reportNoBlender sync.Once
-
-// CheckExisting accepts a .glb which was compiled from the current sources.
-// The Blender version and export settings it was compiled with are not
-// checked: only a machine with Blender can do anything about those.
-func (t *blendTool) CheckExisting(d *Descriptor) error {
-	glb, err := os.ReadFile(d.OutputPath)
-	if os.IsNotExist(err) {
-		return fmt.Errorf("%s has not been compiled yet", d.VFSPath())
-	} else if err != nil {
-		return err
-	}
-
-	stamp, err := readStamp(glb)
-	if err != nil {
-		return fmt.Errorf("%s: %w", d.VFSPath(), err)
-	}
-
-	sourcesHash, err := hashSources(d, stamp.Dependencies)
-	if err != nil {
-		return err
-	}
-	if sourcesHash != stamp.Sources {
-		return fmt.Errorf("%s is out of date: '%s' or a file it uses has changed since it was compiled", d.VFSPath(), d.Source)
-	}
-
-	reportNoBlender.Do(func() {
-		_, err := findBlender()
-		fmt.Printf("  %v\n  using the existing .glb files where they match their sources\n", err)
-	})
-
-	return nil
-}
-
-func hashSources(d *Descriptor, dependencies []string) (string, error) {
-	hash, err := HashFile(d.SourcePath)
-	if err != nil {
-		return "", fmt.Errorf("failed to hash source '%s': %w", d.Source, err)
-	}
-
-	return withDependencies(hash, d, dependencies), nil
-}
-
-// blendStamp is what Forge adds to a .glb, as "forge" in its asset extras.
-type blendStamp struct {
-	// Sources is the hash of the .blend and its dependencies.
-	Sources      string   `json:"sources"`
-	Dependencies []string `json:"dependencies"`
-}
-
-// A .glb is a 12 byte header (magic, version, total length) followed by
-// chunks, each with an 8 byte header (length, type). The first one is the JSON.
-const (
-	glbMagic      = "glTF"
-	glbJSONOffset = 20
-)
-
-func splitGLB(glb []byte) (jsonChunk, rest []byte, err error) {
-	if len(glb) < glbJSONOffset || string(glb[:4]) != glbMagic {
-		return nil, nil, errors.New("not a .glb file")
-	}
-
-	end := glbJSONOffset + uint64(binary.LittleEndian.Uint32(glb[12:]))
-	if end > uint64(len(glb)) {
-		return nil, nil, errors.New("truncated .glb file")
-	}
-
-	return glb[glbJSONOffset:end], glb[end:], nil
-}
-
-func writeStamp(glb []byte, stamp blendStamp) ([]byte, error) {
-	jsonChunk, rest, err := splitGLB(glb)
-	if err != nil {
-		return nil, err
-	}
-
-	// Everything but the asset is kept as raw JSON, so it is not reformatted.
-	var document, asset map[string]json.RawMessage
-	if err := json.Unmarshal(jsonChunk, &document); err != nil {
-		return nil, fmt.Errorf("failed to parse the exported model: %w", err)
-	}
-	if err := json.Unmarshal(document["asset"], &asset); err != nil {
-		return nil, fmt.Errorf("failed to parse the exported model: %w", err)
-	}
-
-	if asset["extras"], err = json.Marshal(map[string]blendStamp{"forge": stamp}); err != nil {
-		return nil, err
-	}
-	if document["asset"], err = json.Marshal(asset); err != nil {
-		return nil, err
-	}
-	if jsonChunk, err = json.Marshal(document); err != nil {
-		return nil, err
-	}
-
-	// Chunks are aligned to 4 bytes, with spaces in the JSON one.
-	for len(jsonChunk)%4 != 0 {
-		jsonChunk = append(jsonChunk, ' ')
-	}
-
-	var stamped bytes.Buffer
-	stamped.Write(glb[:glbJSONOffset])
-	stamped.Write(jsonChunk)
-	stamped.Write(rest)
-
-	result := stamped.Bytes()
-	binary.LittleEndian.PutUint32(result[8:], uint32(len(result)))
-	binary.LittleEndian.PutUint32(result[12:], uint32(len(jsonChunk)))
-
-	return result, nil
-}
-
-func readStamp(glb []byte) (blendStamp, error) {
-	var document struct {
-		Asset struct {
-			Extras struct {
-				Forge blendStamp `json:"forge"`
-			} `json:"extras"`
-		} `json:"asset"`
-	}
-
-	jsonChunk, _, err := splitGLB(glb)
-	if err != nil {
-		return blendStamp{}, err
-	}
-	if err := json.Unmarshal(jsonChunk, &document); err != nil {
-		return blendStamp{}, err
-	}
-	if document.Asset.Extras.Forge.Sources == "" {
-		return blendStamp{}, errors.New("not compiled by Forge")
-	}
-
-	return document.Asset.Extras.Forge, nil
+	return moveFile(output, job.OutputPath)
 }
 
 // blenderInstall is a Blender executable and its version. The size and time
@@ -281,16 +126,8 @@ type blenderInstall struct {
 	Version  string `json:"version"`
 }
 
-// findBlender returns the Blender to export with. Every failure wraps
-// ErrUnavailable.
-var findBlender = sync.OnceValues(func() (blenderInstall, error) {
-	install, err := locateBlender()
-	if err != nil {
-		return install, fmt.Errorf("%w: %w", ErrUnavailable, err)
-	}
-
-	return install, nil
-})
+// findBlender returns the Blender to export with.
+var findBlender = sync.OnceValues(locateBlender)
 
 func locateBlender() (blenderInstall, error) {
 	var install blenderInstall

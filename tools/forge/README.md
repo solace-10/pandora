@@ -115,8 +115,10 @@ and "Custom Properties" ticked: every object, hidden ones included, with
 textures embedded. Cameras, lights and animations are left out, as the engine
 doesn't use them. The settings are in `src/assets/export_blend.py`.
 
-Blender isn't vendored. Forge uses the first of these it finds, which must be
-Blender 5.2 or newer (tested with 5.2.6 and 5.3.1):
+Blender isn't vendored, so building a project with a `.blend` descriptor needs it
+installed, for every platform including web. Projects without one never look for
+it. Forge uses the first of these it finds, which must be Blender 5.2 or newer
+(tested with 5.2.6 and 5.3.1):
 
 1. the executable `FORGE_BLENDER` is set to, as a full path
 2. `blender` on the `PATH`
@@ -128,18 +130,6 @@ which need Python.
 
 The export fails if an object uses a texture or linked `.blend` that doesn't
 exist. Blender itself would leave it out without an error.
-
-**Commit the `.glb`**, unlike other compiled assets, along with any change to its
-`.blend`. That is what lets machines without Blender build. Forge stamps each
-one with a hash of the `.blend` and the files it uses (`asset.extras.forge` in
-its JSON), so without a usable Blender:
-
-- a `.glb` that matches its sources is used as it is
-- one that is missing, out of date, or not compiled by Forge fails the build
-
-The stamp doesn't cover the Blender version or export settings. On a machine
-with Blender, changing either recompiles every model, and the results should be
-committed too. Projects without a `.blend` descriptor never look for Blender.
 
 ### Usage
 
@@ -228,8 +218,7 @@ left in place and reported rather than deleted.
 
 `forge assets` takes `--force` to ignore the cache, `--clean` to remove
 compiled assets and the cache, `--jobs` to set concurrency, and `--verbose` to
-also list assets that were already up to date. `--clean` also removes compiled
-`.glb` files, which are committed: restore them with git.
+also list assets that were already up to date.
 
 ## Adding a tool
 
@@ -242,8 +231,7 @@ version of any external encoder invoked, otherwise upgrading that encoder will
 leave stale artifacts in the cache.
 
 If the output also depends on files other than the source, `Compile` must list
-them in `job.Dependencies`. A tool whose program may not be installed can
-implement `ExistingChecker` to accept output that was committed.
+them in `job.Dependencies`.
 
 ## Building
 

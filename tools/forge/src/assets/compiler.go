@@ -1,7 +1,6 @@
 package assets
 
 import (
-	"errors"
 	"fmt"
 	"os"
 	"path/filepath"
@@ -127,13 +126,7 @@ func buildPlans(descriptors []*Descriptor, cache *Cache, options Options) []*pla
 		item.tool = tool
 
 		item.baseKey, err = cacheKey(descriptor, tool)
-		if checker, ok := tool.(ExistingChecker); ok && errors.Is(err, ErrUnavailable) {
-			// Without a key, the asset is looked at again once the tool can run.
-			if checkErr := checker.CheckExisting(descriptor); checkErr != nil {
-				item.err = fmt.Errorf("%w\n%w", checkErr, err)
-			}
-			continue
-		} else if err != nil {
+		if err != nil {
 			item.err = err
 			continue
 		}
