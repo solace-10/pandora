@@ -53,6 +53,15 @@ static std::unordered_map<std::string, int> sShaderLocationsMap;
 static ResourceModel::Id sId = 0;
 static const std::string sShadowShaderPath = "/shaders/pandora/shadow_depth.wgsl";
 
+// A material's shader is named by its "shader" custom property, or else by the material itself. Blender
+// doesn't allow two materials with the same name, so models with several need the property.
+static std::string GetShaderPath(const tinygltf::Material& material)
+{
+    static const std::string shaderKey("shader");
+    const bool hasShaderProperty = material.extras.IsObject() && material.extras.Get(shaderKey).IsString();
+    return "/shaders/" + (hasShaderProperty ? material.extras.Get(shaderKey).Get<std::string>() : material.name) + ".wgsl";
+}
+
 ResourceModel::ResourceModel()
     : m_DependentResourcesToLoad(0)
     , m_DependentResourcesLoaded(0)
@@ -320,9 +329,7 @@ void ResourceModel::LoadDependentResources()
 {
     for (auto& material : m_pModel->materials)
     {
-        std::stringstream path;
-        path << "/shaders/" << material.name << ".wgsl";
-        m_Shaders[path.str()] = nullptr;
+        m_Shaders[GetShaderPath(material)] = nullptr;
     }
     m_Shaders[sShadowShaderPath] = nullptr;
 
@@ -1030,9 +1037,7 @@ int ResourceModel::GetNumberOfComponentsForType(int type) const
 ResourceShader* ResourceModel::GetShaderForPrimitive(tinygltf::Primitive* pPrimitive) const
 {
     tinygltf::Material& material = m_pModel->materials[pPrimitive->material];
-    std::stringstream path;
-    path << "/shaders/" << material.name << ".wgsl";
-    auto it = m_Shaders.find(path.str());
+    auto it = m_Shaders.find(GetShaderPath(material));
     return (it == m_Shaders.end()) ? nullptr : it->second.get();
 }
 

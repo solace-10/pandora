@@ -8,6 +8,20 @@
 namespace WingsOfSteel
 {
 
+// Textures repeat, which is glTF's default.
+// ponytail: a texture's own wrap mode and filters are ignored. Read the glTF sampler if one needs clamping.
+static wgpu::Sampler CreateSampler()
+{
+    wgpu::SamplerDescriptor samplerDesc{
+        .addressModeU = wgpu::AddressMode::Repeat,
+        .addressModeV = wgpu::AddressMode::Repeat,
+        .magFilter = wgpu::FilterMode::Linear,
+        .minFilter = wgpu::FilterMode::Linear,
+        .mipmapFilter = wgpu::MipmapFilterMode::Linear
+    };
+    return GetRenderSystem()->GetDevice().CreateSampler(&samplerDesc);
+}
+
 Material::Material(const MaterialSpec& materialSpec)
     : m_Spec(materialSpec)
     , m_ParameterDefinitions(materialSpec.shaderParameters)
@@ -33,13 +47,7 @@ void Material::InitializeBindGroupLayout()
         return textureLayoutEntry;
     };
 
-    wgpu::SamplerDescriptor samplerDesc{
-        .magFilter = wgpu::FilterMode::Linear,
-        .minFilter = wgpu::FilterMode::Linear,
-        .mipmapFilter = wgpu::MipmapFilterMode::Linear
-    };
-
-    wgpu::Sampler sampler = GetRenderSystem()->GetDevice().CreateSampler(&samplerDesc);
+    wgpu::Sampler sampler = CreateSampler();
 
     wgpu::BindGroupLayoutEntry samplerLayoutEntry{
         .binding = 0,
@@ -200,12 +208,7 @@ void Material::ResizeDynamicUniformsBuffer(size_t newCapacity)
     std::vector<wgpu::BindGroupEntry> entries;
 
     // Add sampler (binding 0)
-    wgpu::SamplerDescriptor samplerDesc{
-        .magFilter = wgpu::FilterMode::Linear,
-        .minFilter = wgpu::FilterMode::Linear,
-        .mipmapFilter = wgpu::MipmapFilterMode::Linear
-    };
-    wgpu::Sampler sampler = GetRenderSystem()->GetDevice().CreateSampler(&samplerDesc);
+    wgpu::Sampler sampler = CreateSampler();
     entries.push_back(wgpu::BindGroupEntry{
         .binding = 0,
         .sampler = sampler
