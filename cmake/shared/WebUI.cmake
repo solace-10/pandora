@@ -8,7 +8,7 @@
 # nothing writes into it (libcef_dll_wrapper builds in the build directory); without it, it goes into
 # the build directory.
 #
-# Provides the pandora_cef_helper target, and pandora_deploy_web_ui() below.
+# Provides the pandora_cef_helper target, and pandora_deploy_web_ui() and pandora_build_web_ui() below.
 
 set(PANDORA_CEF_VERSION "150.0.26+g3457369+chromium-150.0.7871.323") # M150, CEF's LTS branch.
 if(TARGET_PLATFORM_WINDOWS)
@@ -112,8 +112,8 @@ set(PANDORA_CEF_CREDITS "${CEF_ROOT}/CREDITS.html" CACHE INTERNAL "")
 set(PANDORA_CEF_MANIFEST "${CMAKE_CURRENT_LIST_DIR}/../../src/ui/cef/compatibility.manifest" CACHE INTERNAL "")
 
 # Copies CEF's runtime and the helper next to `target` after every build, into `destination`, which is
-# where the game runs from. The web UI itself goes in a `ui` directory there (see web_ui.hpp); this
-# doesn't put it there, as each game builds its UI its own way.
+# where the game runs from. The web UI itself goes in a `ui` directory there (see web_ui.hpp):
+# pandora_build_web_ui() puts it there.
 function(pandora_deploy_web_ui target destination)
     if(TARGET_PLATFORM_WINDOWS)
         target_sources(${target} PRIVATE "${PANDORA_CEF_MANIFEST}")
@@ -137,4 +137,24 @@ function(pandora_deploy_web_ui target destination)
     )
     add_custom_target(${target}_deploy_web_ui DEPENDS "${_stamp}")
     add_dependencies(${target} ${target}_deploy_web_ui)
+endfunction()
+
+# Builds the SvelteKit app in `webapp` with npm and copies its static build to `destination`, before
+# `target`. Extra arguments are the files, globs and directories outside `webapp` that the UI is built from;
+# Pandora's own web modules are always included.
+#
+# It checks on every build, but runs npm only if something changed (see BuildWebUI.cmake). A UI that
+# doesn't build fails the build; without Node.js and npm on the PATH, it only warns.
+function(pandora_build_web_ui target webapp destination)
+    file(REAL_PATH "${CMAKE_CURRENT_FUNCTION_LIST_DIR}/../../src/ui" _pandora_ui)
+    add_custom_target(${target}_build_web_ui
+        COMMAND ${CMAKE_COMMAND}
+            "-DWEBAPP=${webapp}"
+            "-DDESTINATION=${destination}"
+            "-DINPUTS=${_pandora_ui}/*.ts;${ARGN}"
+            -P "${CMAKE_CURRENT_FUNCTION_LIST_DIR}/BuildWebUI.cmake"
+        COMMENT "Checking the web UI"
+        VERBATIM
+    )
+    add_dependencies(${target} ${target}_build_web_ui)
 endfunction()
