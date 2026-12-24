@@ -1,6 +1,7 @@
 #include "ui/cef/web_ui.hpp"
 
 #include <algorithm>
+#include <array>
 #include <cmath>
 #include <cstdlib>
 #include <filesystem>
@@ -189,6 +190,7 @@ namespace
     // premultiplied, and the surface is BGRA8Unorm, so they go out exactly as CEF painted them.
     constexpr const char* kShader = R"(
 @group(0) @binding(0) var uiTexture: texture_2d<f32>;
+@group(0) @binding(1) var<uniform> offset: vec2i;
 
 @vertex
 fn vertexMain(@builtin(vertex_index) index: u32) -> @builtin(position) vec4f {
@@ -198,9 +200,9 @@ fn vertexMain(@builtin(vertex_index) index: u32) -> @builtin(position) vec4f {
 
 @fragment
 fn fragmentMain(@builtin(position) position: vec4f) -> @location(0) vec4f {
-    let size = textureDimensions(uiTexture);
-    let texel = vec2u(position.xy);
-    if (texel.x >= size.x || texel.y >= size.y) {
+    let size = vec2i(textureDimensions(uiTexture));
+    let texel = vec2i(position.xy) - offset;
+    if (any(texel < vec2i(0)) || any(texel >= size)) {
         return vec4f(0.0);
     }
     return textureLoad(uiTexture, texel, 0);
@@ -706,6 +708,13 @@ void WebUI::CreatePipeline()
         .fragment = &fragmentState
     };
     m_Pipeline = device.CreateRenderPipeline(&descriptor);
+
+    wgpu::BufferDescriptor bufferDescriptor{
+        .label = "Web UI offset",
+        .usage = wgpu::BufferUsage::Uniform | wgpu::BufferUsage::CopyDst,
+        .size = sizeof(m_Offset)
+    };
+    m_OffsetBuffer = device.CreateBuffer(&bufferDescriptor);
 }
 
 void WebUI::OnPaint(const void* pBuffer, int width, int height, const std::vector<CefRect>& dirtyRects)
@@ -729,11 +738,14 @@ void WebUI::OnPaint(const void* pBuffer, int width, int height, const std::vecto
         };
         m_Texture = GetRenderSystem()->GetDevice().CreateTexture(&textureDescriptor);
 
-        wgpu::BindGroupEntry entry{ .binding = 0, .textureView = m_Texture.CreateView() };
+        const std::array<wgpu::BindGroupEntry, 2> entries{
+            wgpu::BindGroupEntry{ .binding = 0, .textureView = m_Texture.CreateView() },
+            wgpu::BindGroupEntry{ .binding = 1, .buffer = m_OffsetBuffer, .size = sizeof(m_Offset) }
+        };
         wgpu::BindGroupDescriptor bindGroupDescriptor{
             .layout = m_Pipeline.GetBindGroupLayout(0),
-            .entryCount = 1,
-            .entries = &entry
+            .entryCount = entries.size(),
+            .entries = entries.data()
         };
         m_BindGroup = GetRenderSystem()->GetDevice().CreateBindGroup(&bindGroupDescriptor);
 
@@ -789,6 +801,7 @@ void WebUI::Render(wgpu::RenderPassEncoder& renderPass)
         return;
     }
 
+    GetRenderSystem()->GetDevice().GetQueue().WriteBuffer(m_OffsetBuffer, 0, &m_Offset, sizeof(m_Offset));
     renderPass.SetPipeline(m_Pipeline);
     renderPass.SetBindGroup(0, m_BindGroup);
     renderPass.Draw(3);

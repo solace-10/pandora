@@ -45,6 +45,16 @@ void UIBridge::Emit(const std::string& name, const nlohmann::json& payload)
 #endif
 }
 
+void UIBridge::SetNativeOffset(const glm::ivec2& offset)
+{
+#if defined(TARGET_PLATFORM_NATIVE)
+    if (WebUI* pWebUI = GetWebUI())
+    {
+        pWebUI->SetOffset(offset);
+    }
+#endif
+}
+
 void UIBridge::On(const std::string& name, Handler handler)
 {
     GetHandlers()[name] = std::move(handler);

@@ -48,6 +48,7 @@ public:
     void Render(wgpu::RenderPassEncoder& renderPass);
 
     void Emit(const std::string& name, const std::string& payloadJson);
+    void SetOffset(const glm::ivec2& offset) { m_Offset = offset; } // See UIBridge::SetNativeOffset().
 
     // Each returns true if the event is the UI's, and the game should not see it.
     bool HandleMouseButton(int button, int action, int mods);
@@ -108,6 +109,8 @@ private:
     uint32_t m_PaintHeight{ 0 };
     std::vector<uint8_t> m_Alpha;
     wgpu::Texture m_Texture;
+    glm::ivec2 m_Offset{ 0 };
+    wgpu::Buffer m_OffsetBuffer;
     wgpu::BindGroup m_BindGroup;
     wgpu::RenderPipeline m_Pipeline;
 };
