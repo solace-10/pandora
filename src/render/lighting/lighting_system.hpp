@@ -78,7 +78,10 @@ public:
     float GetShadowNormalOffset() const;
 
     // The radius of the sphere around the camera's target that the shadow map covers.
+    // A larger one reaches further, but spreads the same texels over more ground.
     float GetShadowRadius() const;
+    void SetShadowRadius(float value);
+    static constexpr float kDefaultShadowRadius = 80.0f;
 
 private:
     void DrawDebugGizmo();
@@ -96,7 +99,7 @@ private:
     Tonemapper m_Tonemapper{ Tonemapper::ACES };
 
     // The shadow map covers a sphere of this radius around the camera's target.
-    float m_ShadowRadius{ 80.0f };
+    float m_ShadowRadius{ kDefaultShadowRadius };
     float m_ShadowNormalOffsetTexels{ 1.5f };
     bool m_ShowShadowMap{ false };
     glm::mat4 m_ShadowViewProjection{ 1.0f };

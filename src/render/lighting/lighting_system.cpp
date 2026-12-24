@@ -269,6 +269,11 @@ float LightingSystem::GetShadowRadius() const
     return m_ShadowRadius;
 }
 
+void LightingSystem::SetShadowRadius(float value)
+{
+    m_ShadowRadius = value;
+}
+
 void LightingSystem::DrawDebugGizmo()
 {
     GetDebugRender()->AxisTriad(glm::mat4(1.0f), 2.5f, 50.0f);
