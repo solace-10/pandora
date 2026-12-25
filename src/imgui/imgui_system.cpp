@@ -63,6 +63,11 @@ void ImGuiSystem::OnFrameStart()
     ImGui_ImplWGPU_NewFrame();
     ImGui_ImplGlfw_NewFrame();
 
+    // The GLFW backend asks the OS for the window's size, which can already be newer than the one the surface
+    // was configured with: on X11, glfwPollEvents() may leave a resize unread until the next frame. Drawing at
+    // that size would put scissor rects outside the surface, which is a validation error.
+    ImGui::GetIO().DisplaySize = ImVec2(static_cast<float>(GetWindow()->GetWidth()), static_cast<float>(GetWindow()->GetHeight()));
+
     // Override the cursor position with the one from the InputSystem.
     // This needs to happen before new frame, which is where the events are processed.
     const std::optional<glm::vec2> cursorPosition = GetInputSystem()->GetCursorPosition();
