@@ -7,7 +7,8 @@ struct Settings
     // The upsample adds every level together; this turns the sum back into an average.
     bloomScale: f32,
     // A Tonemapper.
-    tonemapper: u32
+    tonemapper: u32,
+    bleachBypass: f32
 };
 
 @group(0) @binding(0) var sceneTexture: texture_2d<f32>;
@@ -95,6 +96,17 @@ fn linearToSrgb(linear: vec3f) -> vec3f
     return select(higher, lower, cutoff);
 }
 
+// Hexterminate's bleach bypass: an overlay blend of the color with its own luminance, which raises the
+// contrast and mutes the colors. It expects a display-encoded color.
+fn bleachBypass(color: vec3f) -> vec3f
+{
+    let base = saturate(color);
+    let luminance = dot(base, vec3f(0.25, 0.65, 0.1));
+    let dark = 2.0 * base * luminance;
+    let light = 1.0 - 2.0 * (1.0 - luminance) * (1.0 - base);
+    return mix(dark, light, saturate(10.0 * (luminance - 0.45)));
+}
+
 // PCG, from Jarzynski and Olano, "Hash Functions for GPU Rendering" (JCGT 2020).
 fn pcg(v: u32) -> u32
 {
@@ -119,7 +131,8 @@ fn dither(texel: vec2u) -> f32
     let texel = vec2u(in.position.xy);
     let scene = textureLoad(sceneTexture, texel, 0).rgb;
     let bloom = textureSampleLevel(bloomTexture, bloomSampler, in.uv, 0.0).rgb * settings.bloomScale;
-    let color = linearToSrgb(tonemap(mix(scene, bloom, settings.bloomStrength) * settings.exposure));
+    let encoded = linearToSrgb(tonemap(mix(scene, bloom, settings.bloomStrength) * settings.exposure));
+    let color = mix(encoded, bleachBypass(encoded), settings.bleachBypass);
     let overlay = textureLoad(overlayTexture, texel, 0);
     return vec4f(color * (1.0 - overlay.a) + overlay.rgb + dither(texel), 1.0);
 }
