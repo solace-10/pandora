@@ -63,7 +63,7 @@ public:
     wgpu::TextureView& GetShadowMapView();
 
     static constexpr size_t MsaaSampleCount = 4;
-    static constexpr uint32_t ShadowMapSize = 2048;
+    static constexpr uint32_t ShadowMapSize = 4096;
 
 private:
     void AcquireDevice(void (*callback)());
