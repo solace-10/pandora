@@ -38,8 +38,8 @@ public:
     void Preload(const std::string& effectPath);
 
     // Particles start with the given velocity, usually that of whatever is exploding. Scale multiplies
-    // the effect's sizes, distances and speeds, and tint its colors.
-    void Spawn(const std::string& effectPath, const glm::vec3& position, const glm::vec3& velocity = glm::vec3(0.0f), float scale = 1.0f, const glm::vec3& tint = glm::vec3(1.0f));
+    // the effect's sizes, distances and speeds.
+    void Spawn(const std::string& effectPath, const glm::vec3& position, const glm::vec3& velocity = glm::vec3(0.0f), float scale = 1.0f);
 
     void Render(wgpu::RenderPassEncoder& renderPass);
 

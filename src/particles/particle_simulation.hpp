@@ -22,7 +22,6 @@ struct Particle
     float size{ 1.0f };
     float rotation{ 0.0f }; // Radians.
     float spin{ 0.0f };
-    glm::vec3 tint{ 1.0f };
 
     float GetCurrentSize() const;
     glm::vec4 GetCurrentColor() const;
@@ -36,9 +35,8 @@ public:
     // New particles are dropped beyond this, so a pile-up of effects can't slow the game to a halt.
     static constexpr size_t kMaxParticles = 16384;
 
-    // The effect must outlive its particles. Scale multiplies its sizes, distances and
-    // speeds, and tint its colors.
-    void Spawn(const ParticleEffect& effect, const glm::vec3& position, const glm::vec3& velocity, float scale, const glm::vec3& tint = glm::vec3(1.0f));
+    // The effect must outlive its particles. Scale multiplies its sizes, distances and speeds.
+    void Spawn(const ParticleEffect& effect, const glm::vec3& position, const glm::vec3& velocity, float scale);
     void Update(float delta);
 
     const std::vector<Particle>& GetParticles() const { return m_Particles; }
@@ -52,7 +50,6 @@ private:
         glm::vec3 position{ 0.0f };
         glm::vec3 velocity{ 0.0f };
         float scale{ 1.0f };
-        glm::vec3 tint{ 1.0f };
         float age{ 0.0f };
         uint32_t count{ 0 };
         uint32_t emitted{ 0 };
