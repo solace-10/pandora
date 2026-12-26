@@ -30,7 +30,8 @@ class WebUIClient;
 //   blocked, as CEF runs unsandboxed.
 // - Paint is software: CEF hands over a BGRA buffer and its dirty rects, which go straight into a
 //   texture. A copy of its alpha decides who gets the mouse: the UI where it has drawn something,
-//   the game elsewhere.
+//   the game elsewhere. Elements with `pointer-events: none` leave it to the game, as on web, once the
+//   page has reported what is under the cursor (a frame or two after it moves).
 // - The keyboard goes to the UI only while a text field has focus, which the page reports. In
 //   cursor-locked mode everything goes to the game.
 // - UIBridge::Emit() ends up in Emit() below; calls from the page come back through
@@ -47,6 +48,7 @@ public:
     void Render(wgpu::RenderPassEncoder& renderPass);
 
     void Emit(const std::string& name, const std::string& payloadJson);
+    void SetOffset(const glm::ivec2& offset) { m_Offset = offset; } // See UIBridge::SetNativeOffset().
 
     // Each returns true if the event is the UI's, and the game should not see it.
     bool HandleMouseButton(int button, int action, int mods);
@@ -96,6 +98,7 @@ private:
     uint32_t m_GameButtons{ 0 }; // Buttons pressed over the game, which keep the mouse until released.
     int m_Mods{ 0 };
     bool m_TextFieldFocused{ false };
+    bool m_PointerOverElement{ true }; // Until the page reports otherwise.
     int m_LastClickButton{ -1 };
     int m_ClickCount{ 0 };
     std::chrono::steady_clock::time_point m_LastClickTime;
@@ -106,6 +109,8 @@ private:
     uint32_t m_PaintHeight{ 0 };
     std::vector<uint8_t> m_Alpha;
     wgpu::Texture m_Texture;
+    glm::ivec2 m_Offset{ 0 };
+    wgpu::Buffer m_OffsetBuffer;
     wgpu::BindGroup m_BindGroup;
     wgpu::RenderPipeline m_Pipeline;
 };

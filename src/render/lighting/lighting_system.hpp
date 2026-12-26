@@ -64,11 +64,19 @@ public:
     AmbientSH GetAmbientSH() const;
 
     // In stops: the scene is scaled by 2^exposure before it is tonemapped.
+    void SetExposure(float stops);
     float GetExposure() const;
 
     // How much of the blurred scene is mixed into it; 0 turns bloom off.
+    void SetBloomStrength(float strength);
     float GetBloomStrength() const;
 
+    // How much of the bleach bypass, a high-contrast and desaturated look, is mixed into the tonemapped
+    // scene, from 0 to 1; 0 turns it off.
+    void SetBleachBypass(float strength);
+    float GetBleachBypass() const;
+
+    void SetTonemapper(Tonemapper tonemapper);
     Tonemapper GetTonemapper() const;
 
     // World to the directional light's shadow map clip space.
@@ -78,7 +86,10 @@ public:
     float GetShadowNormalOffset() const;
 
     // The radius of the sphere around the camera's target that the shadow map covers.
+    // A larger one reaches further, but spreads the same texels over more ground.
     float GetShadowRadius() const;
+    void SetShadowRadius(float value);
+    static constexpr float kDefaultShadowRadius = 80.0f;
 
 private:
     void DrawDebugGizmo();
@@ -93,10 +104,11 @@ private:
 
     float m_Exposure{ 1.0f };
     float m_BloomStrength{ 0.2f };
+    float m_BleachBypass{ 0.0f };
     Tonemapper m_Tonemapper{ Tonemapper::ACES };
 
     // The shadow map covers a sphere of this radius around the camera's target.
-    float m_ShadowRadius{ 80.0f };
+    float m_ShadowRadius{ kDefaultShadowRadius };
     float m_ShadowNormalOffsetTexels{ 1.5f };
     bool m_ShowShadowMap{ false };
     glm::mat4 m_ShadowViewProjection{ 1.0f };

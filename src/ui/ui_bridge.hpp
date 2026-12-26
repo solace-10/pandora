@@ -3,6 +3,7 @@
 #include <functional>
 #include <string>
 
+#include <glm/vec2.hpp>
 #include <nlohmann/json.hpp>
 
 namespace WingsOfSteel
@@ -22,6 +23,13 @@ public:
 
     // Sends an event to the UI. Dropped if no UI is listening.
     static void Emit(const std::string& name, const nlohmann::json& payload = {});
+
+    // Native only: draws the whole page this many window pixels away from its place, from this frame on. The page
+    // paints a varying number of frames late, so what follows something in the game should stay still in the page
+    // and be moved with this instead. Does nothing on web, where the page and the game are shown together.
+    // ponytail: moves everything, and the mouse isn't adjusted. Once the page also has parts that stay put or
+    // take clicks while this is used, limit it to a region of the page.
+    static void SetNativeOffset(const glm::ivec2& offset);
 
     // Registers the handler for a call from the UI, replacing any previous one for that name.
     static void On(const std::string& name, Handler handler);

@@ -48,11 +48,13 @@ void PresentPass::Execute(wgpu::CommandEncoder& encoder)
         float bloomStrength;
         float bloomScale;
         Tonemapper tonemapper;
+        float bleachBypass;
     } settings{
         std::exp2(pLightingSystem->GetExposure()),
         bloomStrength,
         1.0f / static_cast<float>(m_BloomLevelViews.size()),
-        pLightingSystem->GetTonemapper()
+        pLightingSystem->GetTonemapper(),
+        pLightingSystem->GetBleachBypass()
     };
     GetRenderSystem()->GetDevice().GetQueue().WriteBuffer(m_SettingsBuffer, 0, &settings, sizeof(settings));
 
@@ -181,7 +183,7 @@ void PresentPass::CreateRenderPipelines()
     wgpu::BufferDescriptor bufferDescriptor{
         .label = "Present settings buffer",
         .usage = wgpu::BufferUsage::CopyDst | wgpu::BufferUsage::Uniform,
-        .size = 4 * sizeof(float)
+        .size = 5 * sizeof(float)
     };
     m_SettingsBuffer = device.CreateBuffer(&bufferDescriptor);
 }

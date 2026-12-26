@@ -19,6 +19,8 @@ namespace
 
 // __pandoraTextFocus tells the game whether a text field has keyboard focus, so that it can send
 // keys to the page while one does, and to the game otherwise.
+// __pandoraPointerOver tells it whether the cursor is over an element that takes the mouse, rather than
+// only over elements with `pointer-events: none`, which leaves the page's root as the target.
 constexpr const char* kInjectedScript = R"JS(
 (() => {
     const pandora = (window.__pandora = window.__pandora || {});
@@ -34,6 +36,15 @@ constexpr const char* kInjectedScript = R"JS(
             (element.tagName === 'INPUT' && !nonTextInputs.includes(element.type)));
     window.addEventListener('focusin', (event) => pandora.invoke('__pandoraTextFocus', JSON.stringify(isTextField(event.target))), true);
     window.addEventListener('focusout', () => pandora.invoke('__pandoraTextFocus', 'false'), true);
+
+    let pointerOver = null;
+    window.addEventListener('mousemove', (event) => {
+        const over = event.target !== document.documentElement && event.target !== document.body;
+        if (over !== pointerOver) {
+            pointerOver = over;
+            pandora.invoke('__pandoraPointerOver', JSON.stringify(over));
+        }
+    }, true);
 })();
 )JS";
 

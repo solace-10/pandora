@@ -63,6 +63,11 @@ void ImGuiSystem::OnFrameStart()
     ImGui_ImplWGPU_NewFrame();
     ImGui_ImplGlfw_NewFrame();
 
+    // The GLFW backend asks the OS for the window's size, which can already be newer than the one the surface
+    // was configured with: on X11, glfwPollEvents() may leave a resize unread until the next frame. Drawing at
+    // that size would put scissor rects outside the surface, which is a validation error.
+    ImGui::GetIO().DisplaySize = ImVec2(static_cast<float>(GetWindow()->GetWidth()), static_cast<float>(GetWindow()->GetHeight()));
+
     // Override the cursor position with the one from the InputSystem.
     // This needs to happen before new frame, which is where the events are processed.
     const std::optional<glm::vec2> cursorPosition = GetInputSystem()->GetCursorPosition();
@@ -101,6 +106,8 @@ void ImGuiSystem::Update()
                 pLightingSystem->ShowDebugUI(showLighting);
             }
 
+            ImGui::MenuItem("Post-processing", nullptr, &m_ShowPostProcessing);
+
             bool showProfiling = m_pProfilingOverlay->IsVisible();
             if (ImGui::MenuItem("Profiling", nullptr, &showProfiling))
             {
@@ -128,8 +135,47 @@ void ImGuiSystem::Update()
         ImGui::ShowDemoWindow(&m_ShowDemoWindow);
     }
 
+    if (m_ShowPostProcessing)
+    {
+        DrawPostProcessingWindow();
+    }
+
     m_pProfilingOverlay->Update();
 #endif // BUILD_DEBUG
+}
+
+void ImGuiSystem::DrawPostProcessingWindow()
+{
+    ImGui::SetNextWindowSize(ImVec2(500, 0), ImGuiCond_Once);
+    if (ImGui::Begin("Post-processing", &m_ShowPostProcessing))
+    {
+        LightingSystem* pLightingSystem = GetRenderSystem()->GetLightingSystem();
+
+        float exposure = pLightingSystem->GetExposure();
+        if (ImGui::SliderFloat("Exposure (EV)", &exposure, -10.0f, 10.0f))
+        {
+            pLightingSystem->SetExposure(exposure);
+        }
+
+        float bloomStrength = pLightingSystem->GetBloomStrength();
+        if (ImGui::SliderFloat("Bloom strength", &bloomStrength, 0.0f, 1.0f))
+        {
+            pLightingSystem->SetBloomStrength(bloomStrength);
+        }
+
+        float bleachBypass = pLightingSystem->GetBleachBypass();
+        if (ImGui::SliderFloat("Bleach bypass", &bleachBypass, 0.0f, 1.0f))
+        {
+            pLightingSystem->SetBleachBypass(bleachBypass);
+        }
+
+        int tonemapper = static_cast<int>(pLightingSystem->GetTonemapper());
+        if (ImGui::Combo("Tonemapper", &tonemapper, "PBR Neutral\0ACES\0AgX\0"))
+        {
+            pLightingSystem->SetTonemapper(static_cast<Tonemapper>(tonemapper));
+        }
+    }
+    ImGui::End();
 }
 
 void ImGuiSystem::Render(wgpu::RenderPassEncoder& pass)
