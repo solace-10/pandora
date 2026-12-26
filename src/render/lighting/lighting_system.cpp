@@ -185,17 +185,6 @@ void LightingSystem::DrawDebugUI()
                 ImGui::Image(pShadowPass->RequestDebugView(), ImVec2(512, 512));
             }
         }
-
-        ImGui::SeparatorText("Camera");
-        ImGui::SliderFloat("Exposure (EV)", &m_Exposure, -10.0f, 10.0f);
-        ImGui::SliderFloat("Bloom strength", &m_BloomStrength, 0.0f, 1.0f);
-        ImGui::SliderFloat("Bleach bypass", &m_BleachBypass, 0.0f, 1.0f);
-
-        int tonemapper = static_cast<int>(m_Tonemapper);
-        if (ImGui::Combo("Tonemapper", &tonemapper, "PBR Neutral\0ACES\0AgX\0"))
-        {
-            m_Tonemapper = static_cast<Tonemapper>(tonemapper);
-        }
     }
     ImGui::End();
 }
@@ -240,9 +229,19 @@ AmbientSH LightingSystem::GetAmbientSH() const
     return ambientSH;
 }
 
+void LightingSystem::SetExposure(float stops)
+{
+    m_Exposure = stops;
+}
+
 float LightingSystem::GetExposure() const
 {
     return m_Exposure;
+}
+
+void LightingSystem::SetBloomStrength(float strength)
+{
+    m_BloomStrength = strength;
 }
 
 float LightingSystem::GetBloomStrength() const
@@ -258,6 +257,11 @@ void LightingSystem::SetBleachBypass(float strength)
 float LightingSystem::GetBleachBypass() const
 {
     return m_BleachBypass;
+}
+
+void LightingSystem::SetTonemapper(Tonemapper tonemapper)
+{
+    m_Tonemapper = tonemapper;
 }
 
 Tonemapper LightingSystem::GetTonemapper() const

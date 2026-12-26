@@ -53,11 +53,13 @@ private:
     void RegisterFonts();
     void RegisterFont(Font font, ImFont* pImFont);
     void ApplyStyle();
+    void DrawPostProcessingWindow();
 
     bool m_Visible{ true };
     bool m_ShowDemoWindow{ false };
     bool m_DebugDrawDemo{ false };
     bool m_ShowShaderEditor{ false };
+    bool m_ShowPostProcessing{ false };
     ImGuiGameMenuBarCallback m_GameMenuBarCallback;
     std::array<ImFont*, magic_enum::enum_count<Font>()> m_Fonts;
     ProfilingOverlayUniquePtr m_pProfilingOverlay;

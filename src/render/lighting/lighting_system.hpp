@@ -64,9 +64,11 @@ public:
     AmbientSH GetAmbientSH() const;
 
     // In stops: the scene is scaled by 2^exposure before it is tonemapped.
+    void SetExposure(float stops);
     float GetExposure() const;
 
     // How much of the blurred scene is mixed into it; 0 turns bloom off.
+    void SetBloomStrength(float strength);
     float GetBloomStrength() const;
 
     // How much of the bleach bypass, a high-contrast and desaturated look, is mixed into the tonemapped
@@ -74,6 +76,7 @@ public:
     void SetBleachBypass(float strength);
     float GetBleachBypass() const;
 
+    void SetTonemapper(Tonemapper tonemapper);
     Tonemapper GetTonemapper() const;
 
     // World to the directional light's shadow map clip space.
